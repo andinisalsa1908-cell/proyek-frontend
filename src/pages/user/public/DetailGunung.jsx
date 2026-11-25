@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { MapPin, Mountain } from "lucide-react";
+import Navbar from "../../../components/user/navbar";
 import { getGunungDetail } from "../../../services/user/gunungService";
 import { getBasecampsByGunung } from "../../../services/user/basecampService";
 
@@ -23,7 +24,6 @@ const resolveImage = (value) => {
 
 export default function DetailGunung() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const [gunung, setGunung] = useState(null);
   const [basecamps, setBasecamps] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -99,20 +99,17 @@ export default function DetailGunung() {
     }));
   }, [basecamps]);
 
+  const scrollToBasecamp = () => {
+    document
+      .getElementById("daftar-basecamp")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   if (loading) {
     return (
       <div className="bg-[#f8fafc] min-h-screen">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4">
-          <button
-            type="button"
-            onClick={() => navigate("/gunung")}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 text-[#244275] shadow-sm hover:bg-slate-50"
-            aria-label="Kembali"
-          >
-            <ArrowLeft size={20} />
-          </button>
-        </div>
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+        <Navbar />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
           <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-slate-200 text-slate-500">
             Memuat detail gunung...
           </div>
@@ -124,26 +121,10 @@ export default function DetailGunung() {
   if (error || !gunung) {
     return (
       <div className="bg-[#f8fafc] min-h-screen">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4">
-          <button
-            type="button"
-            onClick={() => navigate("/gunung")}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 text-[#244275] shadow-sm hover:bg-slate-50"
-            aria-label="Kembali"
-          >
-            <ArrowLeft size={20} />
-          </button>
-        </div>
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+        <Navbar />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
           <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-slate-200">
-            <p className="text-red-500 mb-4">{error || "Data gunung tidak ditemukan."}</p>
-            <button
-              type="button"
-              onClick={() => navigate("/gunung")}
-              className="text-[#244275] font-bold hover:underline"
-            >
-              Kembali ke daftar gunung
-            </button>
+            <p className="text-red-500">{error || "Data gunung tidak ditemukan."}</p>
           </div>
         </div>
       </div>
@@ -152,105 +133,142 @@ export default function DetailGunung() {
 
   const nama = gunung.nama || gunung.name || "Gunung";
   const lokasi = gunung.lokasi || gunung.location || gunung.provinsi || "-";
-  const deskripsi = gunung.deskripsi || gunung.description || "Informasi deskripsi belum tersedia.";
+  const deskripsi = gunung.deskripsi || gunung.description || "Informasi deskripsi gunung belum tersedia.";
+  const ketinggian = gunung.ketinggian || gunung.elevasi || gunung.tinggi || null;
   const image = resolveImage(gunung.gambar || gunung.image || gunung.foto || gunung.foto_utama);
 
   return (
     <div className="bg-[#f8fafc] min-h-screen pb-16">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-2">
-        <button
-          type="button"
-          onClick={() => navigate("/gunung")}
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 text-[#244275] shadow-sm hover:bg-slate-50"
-          aria-label="Kembali ke daftar gunung"
-        >
-          <ArrowLeft size={20} />
-        </button>
-      </div>
+      <Navbar />
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="relative rounded-2xl overflow-hidden shadow-sm border border-slate-200 h-[360px]">
-          <img src={image} alt={nama} className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex items-end p-8">
-            <div className="text-white space-y-1">
-              <span className="bg-[#244275] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                {lokasi}
-              </span>
-              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight pt-2">
-                {nama}
-              </h1>
-            </div>
-          </div>
-        </div>
+      {/* HERO: foto gunung (opacity < 100) + informasi gunung */}
+      <section className="relative overflow-hidden">
+        <img
+          src={image}
+          alt={nama}
+          className="absolute inset-0 w-full h-full object-cover opacity-60"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#244275]/85 via-[#244275]/55 to-[#244275]/35"></div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200 space-y-3">
-          <h2 className="text-lg font-bold text-[#244275] border-b border-slate-100 pb-2">
-            Deskripsi Gunung
-          </h2>
-          <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line">
-            {deskripsi}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200 space-y-4">
-          <div className="flex items-end justify-between gap-4 border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-lg font-bold text-[#244275]">Daftar Basecamp</h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Pilih basecamp untuk melihat detail dan melakukan pemesanan.
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-slate-400">
-              {normalizedBasecamps.length} basecamp
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-10">
+          <div className="text-white space-y-4 max-w-4xl">
+            <span className="inline-block bg-white/15 backdrop-blur-sm border border-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full">
+              Destinasi Pendakian
             </span>
-          </div>
+            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">{nama}</h1>
 
-          {normalizedBasecamps.length === 0 ? (
-            <div className="py-10 text-center text-slate-500">
-              <p className="font-semibold text-[#244275] mb-1">Belum ada basecamp tersedia</p>
-              <p className="text-sm">Informasi basecamp untuk gunung ini belum tersedia saat ini.</p>
+            <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-5 md:p-6">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-blue-100 mb-2">Tentang Gunung</h2>
+              <p className="text-sm md:text-base text-white/95 leading-relaxed whitespace-pre-line">
+                {deskripsi}
+              </p>
+
+              {/* Info ringkasan (dipindah dari kontainer kanan) */}
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+                  <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-blue-100">
+                    <MapPin size={12} />
+                    Lokasi
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white break-words">
+                    {lokasi || "-"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-100">
+                    Ketinggian
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white">
+                    {ketinggian !== null && ketinggian !== undefined && ketinggian !== ""
+                      ? `${Number(ketinggian).toLocaleString("id-ID")} mdpl`
+                      : "-"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-100">
+                    Basecamp
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white">
+                    {normalizedBasecamps.length} tersedia
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={scrollToBasecamp}
+                className="mt-4 inline-flex items-center justify-center gap-2 bg-[#f3e03b] hover:bg-yellow-400 text-[#244275] text-sm font-bold py-3 px-5 rounded-xl shadow-sm transition-all"
+              >
+                <Mountain size={18} />
+                Lihat Daftar Basecamp
+              </button>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {normalizedBasecamps.map((bc) => (
-                <div
-                  key={bc.id}
-                  className="border border-slate-200 rounded-xl overflow-hidden hover:shadow-md transition-shadow bg-white flex flex-col"
-                >
-                  <div className="h-40 bg-slate-100 overflow-hidden">
-                    <img
-                      src={resolveImage(bc.foto)}
-                      alt={bc.nama}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="p-4 flex flex-col flex-1">
-                    <h3 className="font-bold text-[#244275] text-base">{bc.nama}</h3>
-                    <p className="text-xs text-slate-500 mt-1">{bc.lokasi}</p>
-                    {bc.harga_tiket !== null && bc.harga_tiket !== undefined && bc.harga_tiket !== "" ? (
-                      <p className="text-sm font-semibold text-green-700 mt-2">
-                        Rp {Number(bc.harga_tiket).toLocaleString("id-ID")}
-                        <span className="text-xs font-normal text-slate-400"> / tiket</span>
-                      </p>
-                    ) : null}
-                    {bc.deskripsi ? (
-                      <p className="text-xs text-slate-600 mt-2 line-clamp-2">{bc.deskripsi}</p>
-                    ) : null}
-                    <div className="mt-4 pt-3 border-t border-slate-100">
-                      <Link
-                        to={`/gunung/${id}/basecamp/${bc.id}`}
-                        className="inline-flex items-center justify-center w-full bg-[#244275] hover:bg-[#1a325a] text-white text-xs font-bold py-2.5 px-4 rounded-lg transition-all"
-                      >
-                        Lihat Detail Basecamp
-                      </Link>
-                    </div>
+          </div>
+        </div>
+      </section>
+
+      {/* DAFTAR BASECAMP */}
+      <section
+        id="daftar-basecamp"
+        className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 scroll-mt-24"
+      >
+        <div className="flex items-end justify-between gap-4 mb-4">
+          <div>
+            <h2 className="text-xl md:text-2xl font-extrabold text-[#244275]">Daftar Basecamp</h2>
+            <p className="text-sm text-slate-500">
+              Pilih basecamp untuk melihat detail dan melakukan pemesanan
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-slate-400">
+            {normalizedBasecamps.length} basecamp
+          </span>
+        </div>
+
+        {normalizedBasecamps.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 shadow-sm">
+            <p className="font-semibold text-[#244275] mb-1">Belum ada basecamp tersedia</p>
+            <p className="text-sm">Informasi basecamp untuk gunung ini belum tersedia saat ini.</p>
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {normalizedBasecamps.map((bc) => (
+              <div
+                key={bc.id}
+                className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col"
+              >
+                <div className="h-36 overflow-hidden bg-slate-100">
+                  <img
+                    src={resolveImage(bc.foto)}
+                    alt={bc.nama}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="p-4 space-y-2 flex flex-col flex-1">
+                  <h3 className="font-bold text-[#244275]">{bc.nama}</h3>
+                  <p className="text-xs text-slate-500">{bc.lokasi}</p>
+                  {bc.deskripsi ? (
+                    <p className="text-sm text-slate-600 line-clamp-2">{bc.deskripsi}</p>
+                  ) : null}
+                  {bc.harga_tiket !== null && bc.harga_tiket !== undefined && bc.harga_tiket !== "" ? (
+                    <p className="text-sm font-semibold text-green-700">
+                      Rp {Number(bc.harga_tiket).toLocaleString("id-ID")}
+                      <span className="text-xs font-normal text-slate-400"> / tiket</span>
+                    </p>
+                  ) : null}
+                  <div className="mt-auto pt-3">
+                    <Link
+                      to={`/gunung/${id}/basecamp/${bc.id}`}
+                      className="inline-flex items-center justify-center w-full bg-[#244275] hover:bg-[#1a325a] text-white text-xs font-bold py-2.5 px-4 rounded-lg transition-all"
+                    >
+                      Lihat Detail Basecamp
+                    </Link>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import Navbar from "../../../components/user/navbar";
 import {
   getBasecampDetail,
 } from "../../../services/user/basecampService";
-import { createBooking } from "../../../services/user/tiketService";
 import { getPromos } from "../../../services/user/promoService";
 
 const extractItem = (res) =>
@@ -32,15 +32,7 @@ export default function DetailBasecamp() {
   const [basecamp, setBasecamp] = useState(null);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [bookingMsg, setBookingMsg] = useState({ type: "", text: "" });
-
-  const [form, setForm] = useState({
-    tanggal_masuk: "",
-    tanggal_keluar: "",
-    jumlah_pendaki: 1,
-  });
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -94,67 +86,10 @@ export default function DetailBasecamp() {
     return filtered.length > 0 ? filtered : promos;
   }, [promos, basecamp, basecampId, id]);
 
-  const handleBooking = async (e) => {
-    e.preventDefault();
-    setBookingMsg({ type: "", text: "" });
-
-    if (!isLoggedIn) {
-      navigate("/login");
-      return;
-    }
-
-    if (!form.tanggal_masuk) {
-      setBookingMsg({ type: "error", text: "Tanggal masuk wajib diisi." });
-      return;
-    }
-    if (!form.tanggal_keluar) {
-      setBookingMsg({ type: "error", text: "Tanggal keluar wajib diisi." });
-      return;
-    }
-    if (form.tanggal_keluar < form.tanggal_masuk) {
-      setBookingMsg({ type: "error", text: "Tanggal keluar tidak boleh sebelum tanggal masuk." });
-      return;
-    }
-
-    const gunungId = basecamp?.gunung_id || basecamp?.gunung?.id || id;
-
-    try {
-      setSubmitting(true);
-      await createBooking({
-        gunung_id: gunungId ? Number(gunungId) : gunungId,
-        basecamp_id: Number(basecampId) || basecampId,
-        tanggal_masuk: form.tanggal_masuk,
-        tanggal_keluar: form.tanggal_keluar,
-        tanggal: form.tanggal_masuk,
-        tanggal_naik: form.tanggal_masuk,
-        jumlah_pendaki: Number(form.jumlah_pendaki) || 1,
-      });
-      setBookingMsg({ type: "success", text: "Pemesanan berhasil dibuat. Cek tiket kamu di halaman Tiket Saya." });
-      setForm((prev) => ({ ...prev, tanggal_masuk: "", tanggal_keluar: "", jumlah_pendaki: 1 }));
-    } catch (err) {
-      console.log("ERROR BOOKING:", err.response?.data || err);
-      setBookingMsg({
-        type: "error",
-        text: err.response?.data?.message || "Gagal membuat pemesanan. Silakan coba lagi.",
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="bg-[#f8fafc] min-h-screen">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-          <button
-            type="button"
-            onClick={() => navigate(`/gunung/${id}`)}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 text-[#244275] shadow-sm hover:bg-slate-50"
-            aria-label="Kembali"
-          >
-            <ArrowLeft size={20} />
-          </button>
-        </div>
+        <Navbar />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
           <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-slate-200 text-slate-500">
             Memuat detail basecamp...
@@ -167,16 +102,7 @@ export default function DetailBasecamp() {
   if (error || !basecamp) {
     return (
       <div className="bg-[#f8fafc] min-h-screen">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-          <button
-            type="button"
-            onClick={() => navigate(`/gunung/${id}`)}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 text-[#244275] shadow-sm hover:bg-slate-50"
-            aria-label="Kembali"
-          >
-            <ArrowLeft size={20} />
-          </button>
-        </div>
+        <Navbar />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
           <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-slate-200">
             <p className="text-red-500">{error || "Data basecamp tidak ditemukan."}</p>
@@ -198,7 +124,9 @@ export default function DetailBasecamp() {
 
   return (
     <div className="bg-[#f8fafc] min-h-screen pb-16">
-      {/* HERO: foto basecamp (opacity < 100) + info kiri + form kanan */}
+      <Navbar />
+
+      {/* HERO: foto basecamp (opacity < 100) + info kiri + CTA pemesanan kanan */}
       <section className="relative overflow-hidden">
         <img
           src={image}
@@ -208,15 +136,6 @@ export default function DetailBasecamp() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#244275]/85 via-[#244275]/55 to-[#244275]/35"></div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-10">
-          <button
-            type="button"
-            onClick={() => navigate(`/gunung/${id}`)}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 mb-6"
-            aria-label="Kembali ke detail gunung"
-          >
-            <ArrowLeft size={20} />
-          </button>
-
             <div className="grid lg:grid-cols-3 gap-6 items-start">
               {/* KIRI: nama & deskripsi */}
               <div className="lg:col-span-2 text-white space-y-4">
@@ -244,15 +163,38 @@ export default function DetailBasecamp() {
                 </div>
               </div>
 
-              {/* KANAN: form booking */}
+              {/* KANAN: CTA pemesanan */}
               <div className="lg:col-span-1">
                 <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-6 space-y-4 lg:sticky lg:top-24">
                   <div>
-                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Form Pemesanan</p>
-                    <h3 className="text-lg font-bold text-[#244275]">Booking Basecamp</h3>
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pemesanan</p>
+                    <h3 className="text-lg font-bold text-[#244275]">Pesan Tiket Basecamp</h3>
                   </div>
 
-                  {!isLoggedIn ? (
+                  {harga !== null && harga !== undefined && harga !== "" ? (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <p className="text-xs text-slate-500">Harga tiket</p>
+                      <p className="text-2xl font-extrabold text-[#244275]">
+                        Rp {Number(harga).toLocaleString("id-ID")}
+                        <span className="text-xs font-normal text-slate-400"> / orang</span>
+                      </p>
+                    </div>
+                  ) : null}
+
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Isi jadwal pendakian, data diri, dan kartu identitas setiap pendaki
+                    pada halaman pemesanan.
+                  </p>
+
+                  {isLoggedIn ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/gunung/${id}/basecamp/${basecampId}/booking`)}
+                      className="w-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-3 px-4 rounded-xl shadow-sm transition-all"
+                    >
+                      Pesan Tiket Sekarang
+                    </button>
+                  ) : (
                     <div className="space-y-3">
                       <p className="text-sm text-slate-600">
                         Silakan login terlebih dahulu untuk melakukan pemesanan.
@@ -264,75 +206,12 @@ export default function DetailBasecamp() {
                         Login untuk Booking
                       </Link>
                     </div>
-                  ) : (
-                    <form onSubmit={handleBooking} className="space-y-4">
-                      {bookingMsg.text ? (
-                        <div
-                          className={`text-sm rounded-lg px-3 py-2 border ${
-                            bookingMsg.type === "success"
-                              ? "bg-green-50 text-green-700 border-green-200"
-                              : "bg-red-50 text-red-600 border-red-200"
-                          }`}
-                        >
-                          {bookingMsg.text}
-                          {bookingMsg.type === "success" ? (
-                            <div className="mt-2">
-                              <Link to="/riwayat" className="font-bold underline">Lihat Riwayat</Link>
-                            </div>
-                          ) : null}
-                        </div>
-                      ) : null}
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                          Tanggal Masuk
-                        </label>
-                        <input
-                          type="date"
-                          value={form.tanggal_masuk}
-                          onChange={(e) => setForm({ ...form, tanggal_masuk: e.target.value })}
-                          className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#244275]"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                          Tanggal Keluar
-                        </label>
-                        <input
-                          type="date"
-                          value={form.tanggal_keluar}
-                          onChange={(e) => setForm({ ...form, tanggal_keluar: e.target.value })}
-                          className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#244275]"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                          Jumlah Pendaki
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          value={form.jumlah_pendaki}
-                          onChange={(e) => setForm({ ...form, jumlah_pendaki: e.target.value })}
-                          className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#244275]"
-                          required
-                        />
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white text-sm font-bold py-3 px-4 rounded-xl shadow-sm transition-all"
-                      >
-                        {submitting ? "Memproses..." : "Pesan Sekarang"}
-                      </button>
-                    </form>
                   )}
 
+                  <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500 leading-relaxed">
+                    <ShieldCheck size={16} className="text-[#244275] shrink-0 mt-0.5" />
+                    Data pendaki dan kartu identitas akan diisi pada halaman pemesanan.
+                  </div>
                 </div>
               </div>
             </div>

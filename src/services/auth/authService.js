@@ -11,8 +11,15 @@ export const login = async (data) => {
   return res.data;
 };
 
-export const register = (data) =>
-  API.post("/register", data);
+export const register = (data) => {
+  const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
+
+  return API.post("/register", data, {
+    headers: isFormData
+      ? { "Content-Type": "multipart/form-data" }
+      : undefined,
+  });
+};
 
 export const forgotPassword = (data) =>
   API.post("/forgot-password", data);

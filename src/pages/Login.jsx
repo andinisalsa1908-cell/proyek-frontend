@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { login, register } from "../services/auth/authService";
+import { login } from "../services/auth/authService";
 
 const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
@@ -27,15 +27,20 @@ const GoogleIcon = () => (
 );
 
 const Login = () => {
-  const [isLoginMode, setIsLoginMode] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [passwordConfirmation, setPasswordConfirmation] = useState("");
-  const [nama, setNama] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [searchParams] = useSearchParams();
 
   const navigate = useNavigate();
+
+  const redirectParam = searchParams.get("redirect");
+  const safeRedirect =
+    redirectParam &&
+    redirectParam.startsWith("/") &&
+    !redirectParam.startsWith("//")
+      ? redirectParam
+      : "";
 
   const apiOrigin = useMemo(() => {
     const base = process.env.REACT_APP_API_URL || "";
@@ -89,11 +94,11 @@ const Login = () => {
         } catch {
           // abaikan
         }
-        navigate("/", { replace: true });
+        navigate(safeRedirect || "/", { replace: true });
       })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, safeRedirect]);
 
   const redirectByRole = (user) => {
     let role = user?.role;
@@ -105,11 +110,11 @@ const Login = () => {
       super_admin: "/super-admin",
       admin_basecamp: "/admin-basecamp",
       admin_gunung: "/admin-gunung",
-      user: "/",
+      user: safeRedirect || "/",
     };
 
     if (!role) {
-      navigate("/", { replace: true });
+      navigate(safeRedirect || "/", { replace: true });
       return;
     }
 
@@ -139,32 +144,6 @@ const Login = () => {
     } catch (err) {
       console.log("ERROR:", err.response?.data || err);
       alert(err.response?.data?.message || "Login gagal!");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleRegister = async (e) => {
-    e.preventDefault();
-
-    try {
-      setSubmitting(true);
-      await register({
-        name: nama,
-        email,
-        password,
-        password_confirmation: passwordConfirmation,
-      });
-
-      alert("Register berhasil, silakan login!");
-      setIsLoginMode(true);
-      setNama("");
-      setEmail("");
-      setPassword("");
-      setPasswordConfirmation("");
-    } catch (err) {
-      console.log(err.response?.data || err);
-      alert(err.response?.data?.message || "Register gagal!");
     } finally {
       setSubmitting(false);
     }
@@ -229,63 +208,34 @@ const Login = () => {
                 </Link>
               </div>
               <p className="text-sm font-semibold text-[#244275]/70 uppercase tracking-wider">
-                {isLoginMode ? "Masuk ke akun" : "Buat akun baru"}
+                Masuk ke akun
               </p>
               <h1 className="text-3xl sm:text-4xl font-extrabold text-[#244275] mt-1">
-                {isLoginMode ? "Selamat Datang Kembali" : "Daftar di SummitGo"}
+                Selamat Datang Kembali
               </h1>
               <p className="text-slate-500 text-sm mt-2">
-                {isLoginMode
-                  ? "Masuk untuk melanjutkan rencana pendakianmu."
-                  : "Lengkapi data untuk mulai menggunakan layanan SummitGo."}
+                Masuk untuk melanjutkan rencana pendakianmu.
               </p>
             </div>
 
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-2 flex gap-2 mb-6">
               <button
                 type="button"
-                onClick={() => setIsLoginMode(true)}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition ${
-                  isLoginMode
-                    ? "bg-white text-[#244275] shadow-sm"
-                    : "text-slate-500 hover:text-[#244275]"
-                }`}
+                onClick={() => navigate("/login")}
+                className="flex-1 py-2.5 rounded-xl text-sm font-bold transition bg-white text-[#244275] shadow-sm"
               >
                 Login
               </button>
               <button
                 type="button"
-                onClick={() => setIsLoginMode(false)}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition ${
-                  !isLoginMode
-                    ? "bg-white text-[#244275] shadow-sm"
-                    : "text-slate-500 hover:text-[#244275]"
-                }`}
+                onClick={() => navigate("/register")}
+                className="flex-1 py-2.5 rounded-xl text-sm font-bold transition text-slate-500 hover:text-[#244275]"
               >
                 Register
               </button>
             </div>
 
-            <form
-              onSubmit={isLoginMode ? handleLogin : handleRegister}
-              className="space-y-4"
-            >
-              {!isLoginMode && (
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Nama Lengkap
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Masukkan nama lengkap"
-                    value={nama}
-                    onChange={(e) => setNama(e.target.value)}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#244275]/30 focus:border-[#244275] text-sm"
-                  />
-                </div>
-              )}
-
+            <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                   Email
@@ -314,43 +264,21 @@ const Login = () => {
                 />
               </div>
 
-              {!isLoginMode && (
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Konfirmasi Password
-                  </label>
-                  <input
-                    type="password"
-                    placeholder="Ulangi password"
-                    value={passwordConfirmation}
-                    onChange={(e) => setPasswordConfirmation(e.target.value)}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#244275]/30 focus:border-[#244275] text-sm"
-                  />
-                </div>
-              )}
-
-              {isLoginMode && (
-                <div className="flex justify-end">
-                  <Link
-                    to="/forgot-password"
-                    className="text-xs font-semibold text-[#244275] hover:underline"
-                  >
-                    Lupa password?
-                  </Link>
-                </div>
-              )}
+              <div className="flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-semibold text-[#244275] hover:underline"
+                >
+                  Lupa password?
+                </Link>
+              </div>
 
               <button
                 type="submit"
                 disabled={submitting}
                 className="w-full py-3.5 rounded-xl bg-[#244275] hover:bg-[#1a325a] disabled:opacity-60 text-white font-bold text-sm shadow-md transition"
               >
-                {submitting
-                  ? "Memproses..."
-                  : isLoginMode
-                  ? "Masuk"
-                  : "Daftar Sekarang"}
+                {submitting ? "Memproses..." : "Masuk"}
               </button>
             </form>
 
@@ -366,18 +294,17 @@ const Login = () => {
               className="w-full py-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition flex items-center justify-center gap-3"
             >
               <GoogleIcon />
-              {isLoginMode ? "Login dengan Google" : "Daftar dengan Google"}
+              Login dengan Google
             </button>
 
             <p className="text-center text-sm text-slate-500 mt-6">
-              {isLoginMode ? "Belum punya akun?" : "Sudah punya akun?"}{" "}
-              <button
-                type="button"
-                onClick={() => setIsLoginMode(!isLoginMode)}
+              Belum punya akun?{" "}
+              <Link
+                to="/register"
                 className="font-bold text-[#244275] hover:underline"
               >
-                {isLoginMode ? "Daftar" : "Login"}
-              </button>
+                Daftar
+              </Link>
             </p>
           </div>
         </div>

@@ -5,7 +5,13 @@ export const getBookings = () => {
 };
 
 export const createBooking = (data) => {
-  return API.post("/user/bookings", data);
+  const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
+
+  return API.post("/user/bookings", data, {
+    headers: isFormData
+      ? { "Content-Type": "multipart/form-data" }
+      : undefined,
+  });
 };
 
 export const cancelBooking = (id) => {

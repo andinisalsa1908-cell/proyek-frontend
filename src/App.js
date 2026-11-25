@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import AdminLayout from "./layouts/AdminLayout";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 // ================= USER =================
 
@@ -14,6 +15,7 @@ import DetailArtikel from "./pages/user/public/DetailArtikel";
 import DaftarGunung from "./pages/user/public/DaftarGunung";
 import DetailGunung from "./pages/user/public/DetailGunung";
 import DetailBasecamp from "./pages/user/public/DetailBasecamp";
+import BookingBasecamp from "./pages/user/private/BookingBasecamp";
 
 // Private
 import PesanTiket from "./pages/user/private/PesanTiket";
@@ -63,6 +65,14 @@ function App() {
         <Route path="/gunung" element={<DaftarGunung />} />
         <Route path="/gunung/:id" element={<DetailGunung />} />
         <Route path="/gunung/:id/basecamp/:basecampId" element={<DetailBasecamp />} />
+        <Route
+          path="/gunung/:id/basecamp/:basecampId/booking"
+          element={
+            <ProtectedRoute>
+              <BookingBasecamp />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/artikel" element={<Artikel />} />
         <Route path="/artikel/:id" element={<DetailArtikel />} />
 
@@ -144,6 +154,7 @@ function App() {
 
         {/* ADMIN LOGIN */}
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
         {/* SUPER ADMIN */}
         <Route path="/super-admin" element={<AdminLayout role="super-admin"><SuperAdminDash /></AdminLayout>} />
