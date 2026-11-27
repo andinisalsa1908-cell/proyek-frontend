@@ -27,7 +27,6 @@ const Sidebar = ({ role, onLogout }) => {
           { name: 'Gunung', path: '/super-admin/gunung', icon: <Mountain /> },
           { name: 'Promo', path: '/super-admin/promo', icon: <BadgePercent /> },
           { name: 'Permintaan', path: '/super-admin/permintaan', icon: <ClipboardList /> },
-          { name: 'Lacak Pendaki', path: '/super-admin/tracking', icon: <MapPin /> },
           { name: 'Activity', path: '/super-admin/activity', icon: <ActivityIcon />},
         ];
       case 'admin-gunung':

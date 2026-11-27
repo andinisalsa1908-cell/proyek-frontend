@@ -55,6 +55,7 @@ import LaporanAdminGunung from "./pages/admin-gunung/LaporanAdminGunung";
 
 // ================= TRACKING GPS =================
 import LacakPendaki from "./pages/tracking/LacakPendaki";
+import ChatbotWidget from "./components/chatbot/ChatbotWidget";
 
 function App() {
   return (
@@ -163,7 +164,6 @@ function App() {
         <Route path="/super-admin/promo" element={<AdminLayout role="super-admin"><Promo /></AdminLayout>} />
         <Route path="/super-admin/permintaan" element={<AdminLayout role="super-admin"><Permintaan /></AdminLayout>} />
         <Route path="/super-admin/activity" element={<AdminLayout role="super-admin"><Activity /></AdminLayout>} />
-        <Route path="/super-admin/tracking" element={<AdminLayout role="super-admin"><LacakPendaki /></AdminLayout>} />
 
         {/* ADMIN BASECAMP */}
         <Route path="/admin-basecamp" element={<AdminLayout role="admin-basecamp"><AdminBasecampDash /></AdminLayout>} />
@@ -185,6 +185,7 @@ function App() {
         {/* fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <ChatbotWidget />
     </Router>
   );
 }
