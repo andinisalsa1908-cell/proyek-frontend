@@ -11,6 +11,7 @@ import {
   updateBasecamp,
   deleteBasecamp,
 } from "../../services/admin-gunung/adminGunungService";
+import { storageUrl } from "../../services/media";
 
 const KelolaBasecamp = () => {
   const [basecamps, setBasecamps] = useState([]);
@@ -249,7 +250,7 @@ const KelolaBasecamp = () => {
                 <div className="flex justify-center">
                   {item.foto_utama ? (
                     <img
-                      src={`http://127.0.0.1:8000/storage/${item.foto_utama}`}
+                      src={storageUrl(item.foto_utama)}
                       className="w-20 h-20 object-cover rounded-xl"
                     />
                   ) : (

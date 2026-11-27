@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   ClipboardList,
@@ -10,7 +11,7 @@ import {
 } from "lucide-react";
 
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
-import { getBookings } from "../../../services/user/tiketService";
+import { getBookings, payBooking, getBookingPaymentStatus } from "../../../services/user/tiketService";
 import { getPengajuan } from "../../../services/user/pengajuanService";
 
 const extractList = (res) =>
@@ -73,9 +74,11 @@ function EmptyState({ icon, message }) {
 
 export default function Riwayat() {
   const [activeTab, setActiveTab] = useState("pemesanan");
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [pemesanan, setPemesanan] = useState([]);
   const [pendaftaran, setPendaftaran] = useState([]);
+  const [payingId, setPayingId] = useState(null);
 
   const [loadingPemesanan, setLoadingPemesanan] = useState(true);
   const [loadingPendaftaran, setLoadingPendaftaran] = useState(true);
@@ -83,7 +86,6 @@ export default function Riwayat() {
   const loadPemesanan = useCallback(async () => {
     try {
       setLoadingPemesanan(true);
-
       const res = await getBookings();
       setPemesanan(extractList(res));
     } catch (err) {
@@ -96,11 +98,8 @@ export default function Riwayat() {
   const loadPendaftaran = useCallback(async () => {
     try {
       setLoadingPendaftaran(true);
-
       const res = await getPengajuan();
       const list = extractList(res);
-
-      // Tampilkan hanya pengajuan pendaftaran admin gunung bila tipenya tersedia.
       setPendaftaran(
         list.filter(
           (item) =>
@@ -119,6 +118,39 @@ export default function Riwayat() {
     loadPemesanan();
     loadPendaftaran();
   }, [loadPemesanan, loadPendaftaran]);
+
+  useEffect(() => {
+    const payment = searchParams.get("payment");
+    const bookingId = searchParams.get("booking");
+    if (payment === "finish" && bookingId) {
+      (async () => {
+        try {
+          await getBookingPaymentStatus(bookingId);
+        } catch (e) {
+          console.log("ERR payment-status", e);
+        }
+        setSearchParams({});
+        await loadPemesanan();
+      })();
+    }
+  }, [searchParams, setSearchParams, loadPemesanan]);
+
+  const handlePayNow = async (bookingId) => {
+    try {
+      setPayingId(bookingId);
+      const res = await payBooking(bookingId, {});
+      const redirectUrl = res?.data?.redirect_url;
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
+        return;
+      }
+      alert("Gagal mendapatkan tautan pembayaran.");
+    } catch (err) {
+      alert(err?.response?.data?.message || "Gagal memproses pembayaran.");
+    } finally {
+      setPayingId(null);
+    }
+  };
 
   const tabs = [
     {
@@ -261,18 +293,29 @@ export default function Riwayat() {
                               {item.jumlah_pendaki} pendaki
                             </p>
                           )}
+                          <p className="text-sm text-slate-500">
+                            Total: <span className="font-bold text-[#244275]">Rp {Number(item.total_price || 0).toLocaleString("id-ID")}</span>
+                          </p>
+                          {Array.isArray(item.detail_sewa) && item.detail_sewa.length > 0 && (
+                            <p className="text-xs text-slate-400">
+                              Sewa alat: {item.detail_sewa.map(d => `${d.peralatan?.nama_alat || "Alat"} x${d.jumlah}`).join(", ")}
+                            </p>
+                          )}
                         </div>
 
                         <div className="sm:text-right space-y-2">
                           <StatusBadge status={item.status} />
-
-                          <p className="text-xs uppercase tracking-widest text-slate-400">
-                            Kode Booking
-                          </p>
-
-                          <p className="font-extrabold tracking-widest text-[#244275] break-all">
-                            {item.kode_booking || "-"}
-                          </p>
+                          <p className="text-xs uppercase tracking-widest text-slate-400">Kode Booking</p>
+                          <p className="font-extrabold tracking-widest text-[#244275] break-all">{item.kode_booking || "-"}</p>
+                          {item.status === "pending" && (
+                            <button
+                              onClick={() => handlePayNow(item.id)}
+                              disabled={payingId === item.id}
+                              className="mt-2 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white px-4 py-2 rounded-xl text-sm font-bold"
+                            >
+                              {payingId === item.id ? "Memproses..." : "Bayar Sekarang"}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -353,16 +396,15 @@ export default function Riwayat() {
                             Diajukan: {formatTanggal(item.created_at)}
                           </p>
 
-                          {item.deskripsi && (
-                            <p className="text-sm text-slate-500 max-w-xl">
-                              {item.deskripsi}
+                          {item.notes && (
+                            <p className="text-sm text-slate-500 max-w-xl whitespace-pre-line">
+                              {item.notes}
                             </p>
                           )}
 
-                          {(item.reason || item.alasan_penolakan) && (
+                          {item.status === "rejected" && (item.reason || item.alasan_penolakan) && (
                             <p className="text-sm text-red-500">
-                              Alasan penolakan:{" "}
-                              {item.reason || item.alasan_penolakan}
+                              Alasan penolakan: {item.reason || item.alasan_penolakan}
                             </p>
                           )}
                         </div>

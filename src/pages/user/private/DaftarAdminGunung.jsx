@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle2, ClipboardList, MapPin, Mountain, Send } from "lucide-react";
+import { CheckCircle2, ClipboardList, MapPin, Mountain, Send, Upload } from "lucide-react";
 
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
 import { createPengajuan } from "../../../services/user/pengajuanService";
@@ -14,6 +14,7 @@ const initialForm = {
 export default function DaftarAdminGunung() {
   const navigate = useNavigate();
   const [form, setForm] = useState(initialForm);
+  const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -21,6 +22,11 @@ export default function DaftarAdminGunung() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleFilesChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    setDocuments(files);
   };
 
   const handleSubmit = async (e) => {
@@ -32,21 +38,29 @@ export default function DaftarAdminGunung() {
       setError("Nama gunung dan lokasi wajib diisi.");
       return;
     }
+    if (documents.length === 0) {
+      setError("Dokumen persyaratan wajib diunggah (minimal 1 file: PDF/JPG/PNG, maks 4MB).");
+      return;
+    }
 
     try {
       setLoading(true);
-      await createPengajuan({
-        ...form,
-        request_type: "admin_gunung",
-      });
+      const fd = new FormData();
+      fd.append("request_type", "admin_gunung");
+      fd.append("nama_gunung", form.nama_gunung.trim());
+      fd.append("lokasi", form.lokasi.trim());
+      fd.append("deskripsi", form.deskripsi || "");
+      documents.forEach((f) => fd.append('documents', f));
+      await createPengajuan(fd);
       setSuccess(true);
       setForm(initialForm);
+      setDocuments([]);
     } catch (err) {
       console.log("ERROR DAFTAR ADMIN GUNUNG:", err.response?.data || err);
-      setError(
-        err.response?.data?.message ||
-          "Gagal mengirim pendaftaran. Silakan coba lagi."
-      );
+      const msg = err.response?.data?.message
+        || (err.response?.data?.errors ? Object.values(err.response.data.errors).flat().join(" ") : null)
+        || "Gagal mengirim pendaftaran. Silakan coba lagi.";
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -164,6 +178,24 @@ export default function DaftarAdminGunung() {
                   placeholder="Jelaskan alasan pendaftaran atau informasi tambahan tentang pengelolaan gunung."
                   className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#244275] transition-all resize-y"
                 />
+              </div>
+
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <Upload size={15} />
+                  Dokumen Persyaratan (wajib)
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  multiple
+                  onChange={handleFilesChange}
+                  className="w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#244275]/10 file:text-[#244275] hover:file:bg-[#244275]/20"
+                />
+                {documents.length > 0 && (
+                  <p className="text-xs text-slate-500">{documents.length} file dipilih</p>
+                )}
+                <p className="text-[11px] text-slate-400">Format: PDF/JPG/PNG, maks 4MB per file.</p>
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-end">

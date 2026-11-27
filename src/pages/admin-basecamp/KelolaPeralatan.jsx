@@ -14,6 +14,7 @@ import {
   updatePeralatan,
   deletePeralatan,
 } from "../../services/admin-basecamp/adminBasecampService";
+import { storageUrl } from "../../services/media";
 
 const emptyForm = {
   id: null,
@@ -106,7 +107,7 @@ const KelolaPeralatan = () => {
 
       setForm({
         id: item.id,
-        nama: item.nama || "",
+        nama: item.nama_alat || item.nama || "",
         harga_sewa: item.harga_sewa ?? item.harga ?? "",
         stok: item.stok ?? "",
         deskripsi: item.deskripsi || "",
@@ -352,11 +353,11 @@ const KelolaPeralatan = () => {
                 {/* FOTO */}
                 <div className="flex justify-center">
 
-                  {item.foto_utama ? (
+                  {item.foto || item.foto_utama ? (
 
                     <img
-                      src={`http://127.0.0.1:8000/storage/${item.foto_utama}`}
-                      alt={item.nama}
+                      src={storageUrl(item.foto || item.foto_utama)}
+                      alt={item.nama_alat || item.nama}
                       className="w-16 h-16 rounded-xl object-cover"
                     />
 
@@ -374,7 +375,7 @@ const KelolaPeralatan = () => {
                 <div className="text-center">
 
                   <p className="font-bold text-[#24426d]">
-                    {item.nama || "-"}
+                    {item.nama_alat || item.nama || "-"}
                   </p>
 
                   {item.deskripsi && (

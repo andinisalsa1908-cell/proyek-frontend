@@ -9,11 +9,11 @@ export const getDashboardCharts = () =>
 
 
 // 🔹 ADMIN REQUEST
-export const getRequests = () =>
-  API.get("/super-admin/requests");
+export const getRequests = (params = {}) =>
+  API.get("/super-admin/requests", { params });
 
-export const approveRequest = (id) =>
-  API.post(`/super-admin/requests/${id}/approve`);
+export const approveRequest = (id, data = {}) =>
+  API.post(`/super-admin/requests/${id}/approve`, data);
 
 export const rejectRequest = (id, data) =>
   API.post(`/super-admin/requests/${id}/reject`, data);

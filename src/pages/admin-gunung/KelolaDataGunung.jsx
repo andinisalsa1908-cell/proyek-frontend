@@ -12,6 +12,7 @@ import {
   updateGunung,
   deleteGunung,
 } from "../../services/admin-gunung/adminGunungService";
+import { storageUrl } from "../../services/media";
 
 const KelolaDataGunung = () => {
 
@@ -266,7 +267,7 @@ const KelolaDataGunung = () => {
                   <img
                     src={
                       gunung.foto_utama
-                        ? `http://127.0.0.1:8000/storage/${gunung.foto_utama}`
+                        ? storageUrl(gunung.foto_utama)
                         : 'https://via.placeholder.com/80'
                     }
                     alt={gunung.nama}
@@ -459,7 +460,7 @@ const KelolaDataGunung = () => {
                   <img
                     src={
                       typeof currentGunung.foto_utama === "string"
-                        ? `http://127.0.0.1:8000/storage/${currentGunung.foto_utama}`
+                        ? storageUrl(currentGunung.foto_utama)
                         : URL.createObjectURL(currentGunung.foto_utama)
                     }
                     alt="Preview"

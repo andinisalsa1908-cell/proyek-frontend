@@ -28,6 +28,7 @@ const MAX_IDENTITY_SIZE = 2 * 1024 * 1024;
 
 const emptyPendaki = () => ({
   nama: "",
+  alamat: "",
   nik: "",
   no_hp: "",
   tanggal_lahir: "",
@@ -186,6 +187,7 @@ export default function BookingBasecamp() {
       const label = `Pendaki ${i + 1}`;
 
       if (!p.nama.trim()) return [`${label}: nama lengkap wajib diisi.`];
+      if (!p.alamat.trim()) return [`${label}: alamat wajib diisi.`];
       if (!/^\d{16}$/.test(p.nik.trim())) {
         return [`${label}: NIK harus terdiri dari 16 digit angka.`];
       }
@@ -225,12 +227,13 @@ export default function BookingBasecamp() {
       payload.append("jumlah_pendaki", String(pendakiList.length));
 
       pendakiList.forEach((p, idx) => {
-        payload.append(`pendaki[${idx}][nama]`, p.nama.trim());
-        payload.append(`pendaki[${idx}][nik]`, p.nik.trim());
-        payload.append(`pendaki[${idx}][no_hp]`, p.no_hp.trim());
-        payload.append(`pendaki[${idx}][tanggal_lahir]`, p.tanggal_lahir);
-        payload.append(`pendaki[${idx}][jenis_kelamin]`, p.jenis_kelamin);
-        payload.append(`pendaki[${idx}][kartu_identitas]`, p.kartu_identitas);
+        payload.append(`anggota[${idx}][nama]`, p.nama.trim());
+        payload.append(`anggota[${idx}][alamat]`, p.alamat.trim());
+        payload.append(`anggota[${idx}][no_hp]`, p.no_hp.trim());
+        payload.append(`anggota[${idx}][tanggal_lahir]`, p.tanggal_lahir);
+        payload.append(`anggota[${idx}][jenis_kelamin]`, p.jenis_kelamin);
+        payload.append(`anggota[${idx}][identitas]`, p.nik.trim());
+        payload.append(`anggota[${idx}][foto_identitas]`, p.kartu_identitas);
       });
 
       const res = await createBooking(payload);
@@ -382,7 +385,10 @@ export default function BookingBasecamp() {
                       fromBooking: true,
                       bookingId,
                       bookingCode,
+                      basecampId: String(basecampId || ""),
                       basecampName: nama,
+                      totalTiket: totalBiaya || 0,
+                      jumlahPendaki: pendakiList.length,
                     },
                   })
                 }
@@ -515,6 +521,18 @@ export default function BookingBasecamp() {
                         value={pendaki.nama}
                         onChange={(e) => handlePendakiChange(idx, "nama", e.target.value)}
                         placeholder="Sesuai kartu identitas"
+                        className={fieldClass}
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className={labelClass}>Alamat</label>
+                      <input
+                        type="text"
+                        value={pendaki.alamat}
+                        onChange={(e) => handlePendakiChange(idx, "alamat", e.target.value)}
+                        placeholder="Alamat lengkap"
                         className={fieldClass}
                         required
                       />

@@ -43,6 +43,9 @@ export const deleteKuota = (basecampId, id) =>
 
 
 // 🔹 PERALATAN
+export const getKategoriPeralatans = () =>
+  API.get(`/admin-basecamp/kategori-peralatan`);
+
 export const getPeralatans = (basecampId) =>
   API.get(`/admin-basecamp/basecamps/${basecampId}/peralatans`);
 

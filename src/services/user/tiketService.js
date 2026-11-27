@@ -14,6 +14,14 @@ export const createBooking = (data) => {
   });
 };
 
+export const payBooking = (id, payload = {}) => {
+  return API.post(`/user/bookings/${id}/pay`, payload);
+};
+
+export const getBookingPaymentStatus = (id) => {
+  return API.get(`/user/bookings/${id}/payment-status`);
+};
+
 export const cancelBooking = (id) => {
   return API.patch(`/user/bookings/${id}/cancel`);
 };
