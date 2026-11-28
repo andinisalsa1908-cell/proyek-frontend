@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag, Sparkles } from "lucide-react";
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
 import { getPeralatanByBasecamp } from "../../../services/user/sewaService";
 import { payBooking } from "../../../services/user/tiketService";
+import {
+  getRecommendations,
+  logRecommendationEvent,
+} from "../../../services/user/recommendationService";
 
 const resolveImage = (value) => {
   if (!value) return "https://images.unsplash.com/photo-1508873696983-2df5c92091c7?auto=format&fit=crop&w=500&q=80";
@@ -33,6 +37,8 @@ export default function SewaPeralatan() {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [error, setError] = useState("");
   const [paymentError, setPaymentError] = useState("");
+  const [recommended, setRecommended] = useState([]);
+  const [loadingRecommended, setLoadingRecommended] = useState(false);
 
   const loadAlat = useCallback(async () => {
     if (!bookingBasecampId) {
@@ -76,6 +82,25 @@ export default function SewaPeralatan() {
   useEffect(() => {
     loadAlat();
   }, [loadAlat]);
+
+  useEffect(() => {
+    const fetchRecommended = async () => {
+      if (!bookingBasecampId) return;
+      try {
+        setLoadingRecommended(true);
+        const res = await getRecommendations({ basecampId: bookingBasecampId });
+        const list = res?.data?.data?.equipments || [];
+        setRecommended(Array.isArray(list) ? list.slice(0, 4) : []);
+      } catch (err) {
+        console.log("ERROR RECOMMENDED EQUIPMENT:", err.response?.data || err);
+        setRecommended([]);
+      } finally {
+        setLoadingRecommended(false);
+      }
+    };
+
+    fetchRecommended();
+  }, [bookingBasecampId]);
 
   const kategoriList = useMemo(() => {
     const fromData = Array.from(new Set(alatList.map((a) => a.kategori).filter(Boolean)));
@@ -253,6 +278,69 @@ export default function SewaPeralatan() {
                   </button>
                 ))}
               </div>
+
+              {(loadingRecommended || recommended.length > 0) && (
+                <div className="mb-8 bg-white border border-slate-200 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Sparkles className="w-4 h-4 text-[#244275]" />
+                    <h2 className="text-base font-semibold text-slate-800">Disarankan untukmu</h2>
+                  </div>
+                  {loadingRecommended ? (
+                    <p className="text-sm text-slate-500">Memuat rekomendasi...</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {recommended.map((item) => {
+                        const matched = alatList.find((a) => String(a.id) === String(item.id));
+                        const qty = Number(selected[item.id] || 0);
+                        const stokNum = Number(matched?.stok ?? item.stok ?? 0);
+                        const habis = Number.isFinite(stokNum) && stokNum <= 0;
+                        return (
+                          <div key={item.id} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50">
+                            <p className="text-sm font-medium text-slate-800 truncate">{item.nama_alat}</p>
+                            <p className="text-xs text-slate-500 mt-0.5">{item.kategori || "Peralatan"}</p>
+                            <p className="text-xs text-slate-600 mt-2 line-clamp-2">{item.reason}</p>
+                            <div className="mt-3 flex items-center justify-between gap-2">
+                              <span className="text-sm font-semibold text-[#244275]">
+                                Rp {Number(item.harga_sewa || 0).toLocaleString("id-ID")}
+                              </span>
+                              {matched ? (
+                                qty > 0 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleBatalPilih(matched.id)}
+                                    className="text-xs px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                                  >
+                                    Hapus
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      logRecommendationEvent({
+                                        event_type: "click",
+                                        target_type: "equipment",
+                                        target_id: item.id,
+                                        metadata: { source_page: "sewa-peralatan", basecamp_id: bookingBasecampId },
+                                      }).catch(() => {});
+                                      handleUbahJumlah(matched, 1);
+                                    }}
+                                    disabled={habis}
+                                    className="text-xs px-2.5 py-1.5 rounded-lg bg-[#244275] text-white hover:bg-[#1a3159] disabled:opacity-50"
+                                  >
+                                    {habis ? "Habis" : "Tambah"}
+                                  </button>
+                                )
+                              ) : (
+                                <span className="text-xs text-slate-400">Stok: {item.stok ?? 0}</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="mb-12">
                 {loadingAlat ? (

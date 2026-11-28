@@ -30,6 +30,7 @@ const KelolaDataGunung = () => {
     nama: '',
     lokasi: '',
     ketinggian: '',
+    tingkat_kesulitan: '',
     deskripsi: '',
     foto_utama: null,
     status: true,
@@ -79,6 +80,7 @@ const KelolaDataGunung = () => {
       formData.append('nama', currentGunung.nama || '');
       formData.append('lokasi', currentGunung.lokasi || '');
       formData.append('ketinggian', currentGunung.ketinggian || '');
+      formData.append('tingkat_kesulitan', currentGunung.tingkat_kesulitan || '');
       formData.append('deskripsi', currentGunung.deskripsi || '');
       formData.append('status', currentGunung.status ? 1 : 0);
 
@@ -170,6 +172,7 @@ const KelolaDataGunung = () => {
       nama: '',
       lokasi: '',
       ketinggian: '',
+      tingkat_kesulitan: '',
       deskripsi: '',
       foto_utama: null,
       status: true,
@@ -421,6 +424,23 @@ const KelolaDataGunung = () => {
                 className="border p-3 rounded-xl"
                 required
               />
+
+              {/* TINGKAT KESULITAN */}
+              <select
+                value={currentGunung.tingkat_kesulitan || ''}
+                onChange={(e) =>
+                  setCurrentGunung({
+                    ...currentGunung,
+                    tingkat_kesulitan: e.target.value
+                  })
+                }
+                className="border p-3 rounded-xl"
+              >
+                <option value="">Tingkat kesulitan (opsional)</option>
+                <option value="mudah">Mudah</option>
+                <option value="sedang">Sedang</option>
+                <option value="sulit">Sulit</option>
+              </select>
 
               {/* DESKRIPSI */}
               <textarea

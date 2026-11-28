@@ -1,26 +1,16 @@
 import React, { useCallback, useEffect, useState } from "react";
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
 import {
-  User,
+  ArrowLeft,
+  Camera,
+  ChevronRight,
   Edit3,
-  Lock,
+  FileLock,
   FileText,
   Info,
+  Lock,
   ShieldCheck,
-  FileLock,
-  ChevronRight,
-  ArrowLeft,
-  Mountain,
-  Ticket,
-  Calendar,
-  CheckCircle2,
-  Camera,
-  Check,
-  ShoppingBag,
-  Compass,
-  Tag,
-  Target,
-  ListChecks,
+  User,
 } from "lucide-react";
 import {
   getProfile,
@@ -55,12 +45,25 @@ const formatTanggal = (value) => {
   });
 };
 
+const inputClassName =
+  "w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#244275]/15 focus:border-[#244275]";
+
+const primaryButtonClassName =
+  "px-4 py-2.5 rounded-lg bg-[#244275] text-white text-sm font-medium hover:bg-[#1b355f] transition disabled:opacity-60 disabled:cursor-not-allowed";
+
+const secondaryButtonClassName =
+  "px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition";
+
 export default function Profile() {
   const [profile, setProfile] = useState({
     name: "",
     email: "",
     phone: "",
     avatar: "",
+    tanggal_lahir: "",
+    jenis_kelamin: "",
+    experience_level: "",
+    preferensi: { lokasi_favorit: "", budget_sewa: "", alat_dimiliki: [] },
   });
   const [bookings, setBookings] = useState([]);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -75,6 +78,10 @@ export default function Profile() {
     phone: "",
     avatar: "",
     avatarFile: null,
+    tanggal_lahir: "",
+    jenis_kelamin: "",
+    experience_level: "",
+    preferensi: { lokasi_favorit: "", budget_sewa: "", alat_dimiliki: [] },
   });
 
   const [passwordForm, setPasswordForm] = useState({
@@ -91,28 +98,51 @@ export default function Profile() {
       setLoadingProfile(true);
       const res = await getProfile();
       const data = extractItem(res) || {};
+      const preferensi = data.preferensi && typeof data.preferensi === "object" ? data.preferensi : {};
       const mapped = {
         name: data.name || data.nama || "",
         email: data.email || "",
         phone: data.phone || data.no_hp || data.telepon || "",
         avatar: resolveAvatar(data.avatar || data.foto || data.photo || ""),
+        tanggal_lahir: data.tanggal_lahir ? String(data.tanggal_lahir).slice(0, 10) : "",
+        jenis_kelamin: data.jenis_kelamin || "",
+        experience_level: data.experience_level || "",
+        preferensi: {
+          lokasi_favorit: preferensi.lokasi_favorit || "",
+          budget_sewa: preferensi.budget_sewa ?? "",
+          alat_dimiliki: Array.isArray(preferensi.alat_dimiliki) ? preferensi.alat_dimiliki : [],
+        },
       };
       setProfile(mapped);
       setEditForm({ ...mapped, avatarFile: null });
       try {
-        localStorage.setItem("user", JSON.stringify({ ...(JSON.parse(localStorage.getItem("user") || "{}")), ...mapped }));
+        localStorage.setItem(
+          "user",
+          JSON.stringify({
+            ...(JSON.parse(localStorage.getItem("user") || "{}")),
+            ...mapped,
+          })
+        );
       } catch {}
     } catch (err) {
       console.log("ERROR PROFILE:", err.response?.data || err);
-      // fallback ke localStorage bila API gagal
       try {
         const local = JSON.parse(localStorage.getItem("user") || "null");
         if (local) {
+          const preferensi = local.preferensi && typeof local.preferensi === "object" ? local.preferensi : {};
           const mapped = {
             name: local.name || local.nama || "",
             email: local.email || "",
             phone: local.phone || local.no_hp || local.telepon || "",
             avatar: resolveAvatar(local.avatar || local.foto || local.photo || ""),
+            tanggal_lahir: local.tanggal_lahir ? String(local.tanggal_lahir).slice(0, 10) : "",
+            jenis_kelamin: local.jenis_kelamin || "",
+            experience_level: local.experience_level || "",
+            preferensi: {
+              lokasi_favorit: preferensi.lokasi_favorit || "",
+              budget_sewa: preferensi.budget_sewa ?? "",
+              alat_dimiliki: Array.isArray(preferensi.alat_dimiliki) ? preferensi.alat_dimiliki : [],
+            },
           };
           setProfile(mapped);
           setEditForm({ ...mapped, avatarFile: null });
@@ -148,14 +178,13 @@ export default function Profile() {
   }, [currentView, loadBookings]);
 
   const handleAvatarChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setEditForm((prev) => ({ ...prev, avatar: reader.result, avatarFile: file }));
-      };
-      reader.readAsDataURL(file);
-    }
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setEditForm((prev) => ({ ...prev, avatar: reader.result, avatarFile: file }));
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleUpdateProfileSubmit = async (e) => {
@@ -164,13 +193,24 @@ export default function Profile() {
 
     try {
       setSaving(true);
-      const payload = {
+      await updateProfile({
         name: editForm.name,
         email: editForm.email,
         phone: editForm.phone,
-      };
-
-      await updateProfile(payload);
+        tanggal_lahir: editForm.tanggal_lahir || null,
+        jenis_kelamin: editForm.jenis_kelamin || null,
+        experience_level: editForm.experience_level || null,
+        preferensi: {
+          lokasi_favorit: editForm.preferensi?.lokasi_favorit || "",
+          budget_sewa: editForm.preferensi?.budget_sewa === "" ? null : Number(editForm.preferensi?.budget_sewa),
+          alat_dimiliki: Array.isArray(editForm.preferensi?.alat_dimiliki)
+            ? editForm.preferensi.alat_dimiliki
+            : String(editForm.preferensi?.alat_dimiliki || "")
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean),
+        },
+      });
 
       if (editForm.avatarFile) {
         const formData = new FormData();
@@ -184,7 +224,7 @@ export default function Profile() {
       }
 
       await loadProfile();
-      setModalMessage("Profil berhasil diperbarui!");
+      setModalMessage("Profil berhasil diperbarui.");
     } catch (err) {
       console.log("ERROR UPDATE PROFILE:", err.response?.data || err);
       setErrorMessage(err.response?.data?.message || "Gagal memperbarui profil.");
@@ -210,7 +250,7 @@ export default function Profile() {
         password: "",
         password_confirmation: "",
       });
-      setModalMessage("Kata sandi berhasil diubah!");
+      setModalMessage("Kata sandi berhasil diubah.");
     } catch (err) {
       console.log("ERROR CHANGE PASSWORD:", err.response?.data || err);
       setErrorMessage(err.response?.data?.message || "Gagal mengubah kata sandi.");
@@ -219,93 +259,217 @@ export default function Profile() {
     }
   };
 
-  const handleCloseModal = () => {
-    setModalMessage("");
+  const openMain = () => {
     setErrorMessage("");
     setCurrentView("main");
   };
+
+  const handleCloseModal = () => {
+    setModalMessage("");
+    openMain();
+  };
+
+  const menuItems = [
+    {
+      view: "ubah-profil",
+      label: "Ubah Profil",
+      description: "Perbarui nama, email, nomor telepon, dan foto.",
+      icon: Edit3,
+    },
+    {
+      view: "kata-sandi",
+      label: "Kata Sandi",
+      description: "Ganti kata sandi akun Anda.",
+      icon: Lock,
+    },
+    {
+      view: "riwayat",
+      label: "Riwayat Pendakian",
+      description: "Lihat riwayat pemesanan dan pendakian.",
+      icon: FileText,
+    },
+  ];
+
+  const infoItems = [
+    {
+      view: "tentang",
+      label: "Tentang Website",
+      description: "Informasi singkat tentang SummitGo.",
+      icon: Info,
+    },
+    {
+      view: "syarat",
+      label: "Syarat & Ketentuan",
+      description: "Ketentuan penggunaan layanan.",
+      icon: ShieldCheck,
+    },
+    {
+      view: "privasi",
+      label: "Kebijakan Privasi",
+      description: "Cara pengelolaan data pengguna.",
+      icon: FileLock,
+    },
+  ];
 
   const renderDynamicContent = () => {
     switch (currentView) {
       case "ubah-profil":
         return {
           title: "Ubah Profil",
-          subtitle: "Perbarui informasi akun Anda",
-          icon: <Edit3 className="w-8 h-8 text-[#244275]" />,
+          subtitle: "Perbarui informasi akun Anda.",
           content: (
-            <form onSubmit={handleUpdateProfileSubmit} className="space-y-6 max-w-2xl">
-              {errorMessage ? (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            <form onSubmit={handleUpdateProfileSubmit} className="space-y-5 max-w-2xl">
+              {errorMessage && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   {errorMessage}
                 </div>
-              ) : null}
+              )}
 
-              <div className="flex items-center space-x-6">
-                <div className="relative w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 overflow-hidden border-2 border-slate-200 shadow-inner">
+              <div className="flex items-center gap-4">
+                <div className="w-20 h-20 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center text-slate-400 shrink-0">
                   {editForm.avatar ? (
-                    <img src={editForm.avatar} alt="Avatar Preview" className="w-full h-full object-cover" />
+                    <img src={editForm.avatar} alt="Avatar" className="w-full h-full object-cover" />
                   ) : (
-                    <User className="w-12 h-12 text-slate-400" />
+                    <User className="w-9 h-9" />
                   )}
                 </div>
                 <div>
-                  <label className="cursor-pointer bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-4 py-2.5 rounded-xl shadow-sm inline-flex items-center space-x-2 transition">
-                    <Camera className="w-4 h-4 text-[#244275]" />
-                    <span>Pilih Foto Baru</span>
+                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    <Camera className="w-4 h-4" />
+                    <span>Ganti foto</span>
                     <input type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
                   </label>
-                  <p className="text-xs text-slate-400 mt-2">Format: JPG, PNG (Maks. 2MB)</p>
+                  <p className="text-xs text-slate-500 mt-2">JPG, PNG, atau format gambar lain. Maks. 2MB.</p>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Pengguna</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Nama</label>
                 <input
                   type="text"
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full border border-slate-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#244275]"
+                  className={inputClassName}
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
                 <input
                   type="email"
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  className="w-full border border-slate-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#244275]"
+                  className={inputClassName}
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">No. Telepon</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">No. Telepon</label>
                 <input
                   type="text"
                   value={editForm.phone || ""}
                   onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                  className="w-full border border-slate-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#244275]"
+                  className={inputClassName}
                 />
               </div>
 
-              <div className="pt-4 flex gap-3">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#244275] text-white font-medium hover:bg-blue-950 transition shadow-sm cursor-pointer disabled:opacity-60"
-                >
-                  {saving ? "Menyimpan..." : "Simpan Perubahan"}
+              <div className="border-t border-slate-200 pt-5">
+                <p className="text-sm font-medium text-slate-800 mb-3">Preferensi rekomendasi</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1.5">Tanggal lahir</label>
+                    <input
+                      type="date"
+                      value={editForm.tanggal_lahir || ""}
+                      onChange={(e) => setEditForm({ ...editForm, tanggal_lahir: e.target.value })}
+                      className={inputClassName}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1.5">Jenis kelamin</label>
+                    <select
+                      value={editForm.jenis_kelamin || ""}
+                      onChange={(e) => setEditForm({ ...editForm, jenis_kelamin: e.target.value })}
+                      className={inputClassName}
+                    >
+                      <option value="">Pilih</option>
+                      <option value="L">Laki-laki</option>
+                      <option value="P">Perempuan</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1.5">Level pengalaman</label>
+                    <select
+                      value={editForm.experience_level || ""}
+                      onChange={(e) => setEditForm({ ...editForm, experience_level: e.target.value })}
+                      className={inputClassName}
+                    >
+                      <option value="">Otomatis dari riwayat</option>
+                      <option value="beginner">Pemula</option>
+                      <option value="intermediate">Menengah</option>
+                      <option value="advanced">Berpengalaman</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1.5">Lokasi favorit</label>
+                    <input
+                      type="text"
+                      value={editForm.preferensi?.lokasi_favorit || ""}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          preferensi: { ...editForm.preferensi, lokasi_favorit: e.target.value },
+                        })
+                      }
+                      placeholder="Contoh: Jawa Timur"
+                      className={inputClassName}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1.5">Budget sewa (Rp)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editForm.preferensi?.budget_sewa ?? ""}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          preferensi: { ...editForm.preferensi, budget_sewa: e.target.value },
+                        })
+                      }
+                      placeholder="Contoh: 100000"
+                      className={inputClassName}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1.5">Alat yang sudah dimiliki</label>
+                    <input
+                      type="text"
+                      value={
+                        Array.isArray(editForm.preferensi?.alat_dimiliki)
+                          ? editForm.preferensi.alat_dimiliki.join(", ")
+                          : editForm.preferensi?.alat_dimiliki || ""
+                      }
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          preferensi: { ...editForm.preferensi, alat_dimiliki: e.target.value },
+                        })
+                      }
+                      placeholder="Contoh: tenda, carrier"
+                      className={inputClassName}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button type="submit" disabled={saving} className={primaryButtonClassName}>
+                  {saving ? "Menyimpan..." : "Simpan perubahan"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setErrorMessage("");
-                    setCurrentView("main");
-                  }}
-                  className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition cursor-pointer"
-                >
+                <button type="button" onClick={openMain} className={secondaryButtonClassName}>
                   Batal
                 </button>
               </div>
@@ -316,65 +480,55 @@ export default function Profile() {
       case "kata-sandi":
         return {
           title: "Ubah Kata Sandi",
-          subtitle: "Pastikan akun Anda menggunakan kata sandi yang aman",
-          icon: <Lock className="w-8 h-8 text-[#244275]" />,
+          subtitle: "Gunakan kata sandi yang kuat dan tidak mudah ditebak.",
           content: (
-            <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-2xl">
-              {errorMessage ? (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            <form onSubmit={handlePasswordSubmit} className="space-y-5 max-w-2xl">
+              {errorMessage && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   {errorMessage}
                 </div>
-              ) : null}
+              )}
+
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Kata Sandi Saat Ini</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Kata sandi saat ini</label>
                 <input
                   type="password"
                   value={passwordForm.current_password}
-                  onChange={(e) =>
-                    setPasswordForm({ ...passwordForm, current_password: e.target.value })
-                  }
-                  className="w-full border border-slate-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#244275]"
+                  onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+                  className={inputClassName}
                   required
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Kata Sandi Baru</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Kata sandi baru</label>
                 <input
                   type="password"
                   value={passwordForm.password}
                   onChange={(e) => setPasswordForm({ ...passwordForm, password: e.target.value })}
-                  className="w-full border border-slate-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#244275]"
+                  className={inputClassName}
                   required
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Konfirmasi Kata Sandi Baru</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Konfirmasi kata sandi baru</label>
                 <input
                   type="password"
                   value={passwordForm.password_confirmation}
                   onChange={(e) =>
                     setPasswordForm({ ...passwordForm, password_confirmation: e.target.value })
                   }
-                  className="w-full border border-slate-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#244275]"
+                  className={inputClassName}
                   required
                 />
               </div>
-              <div className="pt-4 flex gap-3">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#244275] text-white font-medium hover:bg-blue-950 transition shadow-sm cursor-pointer disabled:opacity-60"
-                >
-                  {saving ? "Memperbarui..." : "Perbarui Kata Sandi"}
+
+              <div className="flex gap-3 pt-2">
+                <button type="submit" disabled={saving} className={primaryButtonClassName}>
+                  {saving ? "Memperbarui..." : "Perbarui kata sandi"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setErrorMessage("");
-                    setCurrentView("main");
-                  }}
-                  className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition cursor-pointer"
-                >
+                <button type="button" onClick={openMain} className={secondaryButtonClassName}>
                   Batal
                 </button>
               </div>
@@ -385,46 +539,44 @@ export default function Profile() {
       case "riwayat":
         return {
           title: "Riwayat Pendakian",
-          subtitle: "Data diambil dari riwayat pemesanan tiket Anda",
-          icon: <FileText className="w-8 h-8 text-[#244275]" />,
+          subtitle: "Riwayat pemesanan tiket pendakian Anda.",
           content: (
-            <div className="space-y-4">
+            <div>
               {loadingBookings ? (
-                <div className="text-slate-500 text-sm">Memuat riwayat...</div>
+                <p className="text-sm text-slate-500">Memuat riwayat...</p>
               ) : bookings.length === 0 ? (
-                <div className="text-slate-500 text-sm italic">Belum ada riwayat pendakian/pemesanan.</div>
+                <p className="text-sm text-slate-500">Belum ada riwayat pendakian.</p>
               ) : (
-                bookings.map((item, idx) => {
-                  const gunungNama =
-                    item.gunung?.nama || item.gunung_nama || item.nama_gunung ||
-                    (typeof item.gunung === "string" ? item.gunung : "Gunung");
-                  const tanggal = formatTanggal(item.tanggal_naik || item.tanggal || item.created_at);
-                  const status = String(item.status || "-");
-                  return (
-                    <div
-                      key={item.id ?? idx}
-                      className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-slate-800 text-base">{gunungNama}</span>
-                          <span className="bg-blue-50 text-[#244275] text-xs px-2.5 py-0.5 rounded-full font-medium capitalize">
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
+                  {bookings.map((item, idx) => {
+                    const gunungNama =
+                      item.gunung?.nama ||
+                      item.gunung_nama ||
+                      item.nama_gunung ||
+                      (typeof item.gunung === "string" ? item.gunung : "Gunung");
+                    const tanggal = formatTanggal(item.tanggal_naik || item.tanggal || item.created_at);
+                    const status = String(item.status || "-");
+                    const kode = item.kode_booking || item.booking_code || `#${item.id || "-"}`;
+
+                    return (
+                      <div
+                        key={item.id ?? idx}
+                        className="px-4 py-3 sm:px-5 sm:py-4 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium text-slate-800 truncate">{gunungNama}</p>
+                          <p className="text-sm text-slate-500 mt-0.5">{tanggal}</p>
+                        </div>
+                        <div className="flex items-center gap-3 text-sm sm:text-right">
+                          <span className="inline-flex px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 capitalize">
                             {status}
                           </span>
+                          <span className="font-mono text-slate-600">{kode}</span>
                         </div>
-                        <p className="text-sm text-slate-500 flex items-center gap-1.5">
-                          <Calendar className="w-4 h-4 text-slate-400" /> {tanggal}
-                        </p>
                       </div>
-                      <div className="text-right">
-                        <span className="text-xs text-slate-400 block">Kode Booking</span>
-                        <span className="font-mono text-sm font-semibold text-slate-700">
-                          {item.kode_booking || item.booking_code || `#${item.id || "-"}`}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
             </div>
           ),
@@ -433,45 +585,21 @@ export default function Profile() {
       case "tentang":
         return {
           title: "Tentang Website",
-          subtitle: "Kenali lebih dekat platform SummitGo",
-          icon: <Info className="w-8 h-8 text-[#244275]" />,
+          subtitle: "Informasi singkat tentang SummitGo.",
           content: (
-            <div className="space-y-7 text-slate-600 leading-relaxed">
+            <div className="space-y-4 text-sm text-slate-600 leading-relaxed max-w-3xl">
+              <p>
+                <span className="font-medium text-slate-800">SummitGo</span> adalah platform untuk
+                mengakses informasi pendakian, memesan tiket, dan mengelola kebutuhan pendakian gunung.
+              </p>
               <div>
-                <p className="text-lg font-semibold text-[#244275] mb-2">Selamat Datang di SummitGo!</p>
-                <p className="mb-3">
-                  <strong>SummitGo</strong> merupakan platform digital yang dikembangkan untuk mempermudah pengguna
-                  dalam mengakses informasi dan layanan pendakian gunung.
-                </p>
-                <p>
-                  SummitGo hadir sebagai solusi digital untuk membantu pendaki dalam merencanakan kegiatan
-                  pendakian agar lebih mudah, praktis, dan terorganisir.
-                </p>
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-800 mb-3 border-b border-slate-100 pb-2">Fitur Utama SummitGo</h3>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="bg-blue-50/70 rounded-xl p-4 border border-blue-100">
-                    <Mountain className="w-6 h-6 text-[#244275] mb-2" />
-                    <h4 className="font-bold text-slate-800 text-sm mb-1">Informasi Gunung</h4>
-                    <p className="text-xs text-slate-600">Informasi gunung, jalur, kuota, dan jadwal pendakian.</p>
-                  </div>
-                  <div className="bg-blue-50/70 rounded-xl p-4 border border-blue-100">
-                    <Ticket className="w-6 h-6 text-[#244275] mb-2" />
-                    <h4 className="font-bold text-slate-800 text-sm mb-1">Pemesanan Tiket</h4>
-                    <p className="text-xs text-slate-600">Pemesanan tiket pendakian secara digital.</p>
-                  </div>
-                  <div className="bg-blue-50/70 rounded-xl p-4 border border-blue-100">
-                    <ShoppingBag className="w-6 h-6 text-[#244275] mb-2" />
-                    <h4 className="font-bold text-slate-800 text-sm mb-1">Penyewaan Peralatan</h4>
-                    <p className="text-xs text-slate-600">Informasi dan layanan penyewaan peralatan pendakian.</p>
-                  </div>
-                  <div className="bg-blue-50/70 rounded-xl p-4 border border-blue-100">
-                    <Compass className="w-6 h-6 text-[#244275] mb-2" />
-                    <h4 className="font-bold text-slate-800 text-sm mb-1">Panduan & Artikel</h4>
-                    <p className="text-xs text-slate-600">Tips dan informasi untuk persiapan pendakian.</p>
-                  </div>
-                </div>
+                <p className="font-medium text-slate-800 mb-2">Fitur utama</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>Informasi gunung, jalur, kuota, dan jadwal pendakian.</li>
+                  <li>Pemesanan tiket pendakian secara online.</li>
+                  <li>Penyewaan peralatan pendakian.</li>
+                  <li>Artikel dan panduan pendakian.</li>
+                </ul>
               </div>
             </div>
           ),
@@ -480,11 +608,9 @@ export default function Profile() {
       case "syarat":
         return {
           title: "Syarat & Ketentuan",
-          subtitle: "Ketentuan penggunaan layanan SummitGo",
-          icon: <ShieldCheck className="w-8 h-8 text-[#244275]" />,
+          subtitle: "Ketentuan penggunaan layanan SummitGo.",
           content: (
-            <div className="space-y-4 text-slate-600 leading-relaxed text-sm">
-              <p>Dengan menggunakan SummitGo, pengguna setuju untuk mematuhi ketentuan layanan yang berlaku.</p>
+            <div className="text-sm text-slate-600 leading-relaxed max-w-3xl">
               <ul className="list-disc pl-5 space-y-2">
                 <li>Pengguna wajib memberikan data yang benar saat pendaftaran dan pemesanan.</li>
                 <li>Pemesanan tiket mengikuti ketersediaan kuota dan ketentuan pengelola.</li>
@@ -498,20 +624,14 @@ export default function Profile() {
       case "privasi":
         return {
           title: "Kebijakan Privasi",
-          subtitle: "Bagaimana SummitGo mengelola informasi pengguna",
-          icon: <FileLock className="w-8 h-8 text-[#244275]" />,
+          subtitle: "Cara SummitGo mengelola data pengguna.",
           content: (
-            <div className="space-y-4 text-slate-600 leading-relaxed text-sm">
-              <p>SummitGo mengelola informasi pengguna untuk mendukung layanan pemesanan dan pengelolaan akun.</p>
+            <div className="text-sm text-slate-600 leading-relaxed max-w-3xl">
               <ul className="list-disc pl-5 space-y-2">
                 <li>Data akun digunakan untuk autentikasi dan pengelolaan profil.</li>
-                <li>Data pemesanan/penyewaan digunakan untuk proses layanan.</li>
+                <li>Data pemesanan dan penyewaan digunakan untuk proses layanan.</li>
                 <li>Pengguna dapat memperbarui informasi profil melalui halaman ini.</li>
               </ul>
-              <div className="p-4 bg-blue-50/60 rounded-xl border border-blue-100 text-center mt-4">
-                <p className="text-xs font-semibold text-[#244275]">Komitmen SummitGo</p>
-                <p className="text-xs text-slate-600 mt-0.5">Kami berupaya menjaga informasi pengguna dengan aman.</p>
-              </div>
             </div>
           ),
         };
@@ -525,144 +645,127 @@ export default function Profile() {
 
   return (
     <UserPrivateLayout>
-      <div className="min-h-screen bg-slate-50 py-10 pb-16 relative">
+      <div className="max-w-4xl mx-auto">
         {modalMessage && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm px-4">
-            <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-sm w-full text-center border border-slate-100">
-              <div className="w-16 h-16 bg-blue-50 text-[#244275] rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
-                <Check className="w-8 h-8 stroke-[2.5]" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+            <div className="bg-white rounded-xl shadow-lg p-6 max-w-sm w-full border border-slate-200">
+              <h3 className="text-lg font-semibold text-slate-800">Berhasil</h3>
+              <p className="text-sm text-slate-600 mt-2">{modalMessage}</p>
+              <div className="mt-5 flex justify-end">
+                <button onClick={handleCloseModal} className={primaryButtonClassName}>
+                  OK
+                </button>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">Berhasil!</h3>
-              <p className="text-slate-500 text-sm mb-6 leading-relaxed">{modalMessage}</p>
-              <button
-                onClick={handleCloseModal}
-                className="w-full py-3 px-6 rounded-xl bg-[#244275] text-white font-semibold hover:bg-blue-950 transition shadow-md cursor-pointer"
-              >
-                OK
-              </button>
             </div>
           </div>
         )}
 
         {currentView !== "main" && dynamic ? (
-          <div className="max-w-4xl mx-auto px-4">
-            <div className="mb-5">
+          <div className="bg-white border border-slate-200 rounded-xl">
+            <div className="px-5 py-4 sm:px-6 border-b border-slate-200">
               <button
-                onClick={() => {
-                  setErrorMessage("");
-                  setCurrentView("main");
-                }}
-                className="inline-flex items-center space-x-2 text-sm font-semibold text-[#244275] hover:text-blue-900 bg-white px-4 py-2 rounded-xl shadow-sm border border-slate-100 transition cursor-pointer"
+                onClick={openMain}
+                className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-[#244275] mb-3"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Kembali ke Profil</span>
+                <span>Kembali</span>
               </button>
+              <h1 className="text-xl font-semibold text-slate-800">{dynamic.title}</h1>
+              <p className="text-sm text-slate-500 mt-1">{dynamic.subtitle}</p>
             </div>
-
-            <div className="bg-white rounded-2xl shadow-md p-6 sm:p-8 border border-slate-100">
-              <div className="flex items-center space-x-4 mb-3">
-                <div className="p-3 bg-blue-50 rounded-2xl">{dynamic.icon}</div>
-                <div>
-                  <h1 className="text-2xl font-bold text-slate-800">{dynamic.title}</h1>
-                  <p className="text-sm text-slate-500 mt-1">{dynamic.subtitle}</p>
-                </div>
-              </div>
-              <div className="border-b border-slate-100 mb-6" />
-              <div>{dynamic.content}</div>
-            </div>
+            <div className="px-5 py-5 sm:px-6 sm:py-6">{dynamic.content}</div>
           </div>
         ) : (
-          <div className="max-w-4xl mx-auto px-4">
-            <div className="bg-white rounded-2xl shadow-md p-6 mb-8 flex items-center space-x-6 border border-slate-100">
-              <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 overflow-hidden shadow-inner border border-slate-200">
-                {profile.avatar ? (
-                  <img src={profile.avatar} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                  <User className="w-10 h-10 text-slate-400" />
-                )}
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-slate-800">
-                  {loadingProfile ? "Memuat profil..." : profile.name || "Nama Pengguna"}
-                </h2>
-                <p className="text-slate-500 text-sm">{profile.email || "-"}</p>
-                {profile.phone ? <p className="text-slate-400 text-xs mt-1">{profile.phone}</p> : null}
+          <div className="space-y-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="w-20 h-20 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center text-slate-400 shrink-0">
+                  {profile.avatar ? (
+                    <img src={profile.avatar} alt="Avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="w-9 h-9" />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-xl font-semibold text-slate-800 truncate">
+                    {loadingProfile ? "Memuat profil..." : profile.name || "Nama Pengguna"}
+                  </h1>
+                  <p className="text-sm text-slate-500 truncate">{profile.email || "-"}</p>
+                  {profile.phone ? (
+                    <p className="text-sm text-slate-500 mt-0.5">{profile.phone}</p>
+                  ) : null}
+                </div>
+
+                <button
+                  onClick={() => {
+                    setErrorMessage("");
+                    setEditForm({ ...profile, avatarFile: null });
+                    setCurrentView("ubah-profil");
+                  }}
+                  className={secondaryButtonClassName}
+                >
+                  Edit profil
+                </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl shadow-md p-6 border border-slate-100">
-                <h3 className="text-base font-bold text-[#244275] mb-4">Pengaturan akun</h3>
-                <div className="space-y-3">
-                  <button
-                    onClick={() => {
-                      setErrorMessage("");
-                      setEditForm({ ...profile, avatarFile: null });
-                      setCurrentView("ubah-profil");
-                    }}
-                    className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-medium transition shadow-sm cursor-pointer"
-                  >
-                    <span className="flex items-center space-x-3">
-                      <Edit3 className="w-5 h-5 text-[#244275]" />
-                      <span>Ubah Profil</span>
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setErrorMessage("");
-                      setCurrentView("kata-sandi");
-                    }}
-                    className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-medium transition shadow-sm cursor-pointer"
-                  >
-                    <span className="flex items-center space-x-3">
-                      <Lock className="w-5 h-5 text-[#244275]" />
-                      <span>Kata Sandi</span>
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setErrorMessage("");
-                      setCurrentView("riwayat");
-                    }}
-                    className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-medium transition shadow-sm cursor-pointer"
-                  >
-                    <span className="flex items-center space-x-3">
-                      <FileText className="w-5 h-5 text-[#244275]" />
-                      <span>Riwayat Pendakian</span>
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
-                  </button>
-                </div>
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200">
+                <h2 className="text-sm font-semibold text-slate-800">Pengaturan Akun</h2>
               </div>
-
-              <div className="bg-white rounded-2xl shadow-md p-6 border border-slate-100">
-                <h3 className="text-base font-bold text-[#244275] mb-4">Seputar Website</h3>
-                <div className="space-y-3">
-                  {[
-                    ["tentang", Info, "Tentang Website"],
-                    ["syarat", ShieldCheck, "Syarat & Ketentuan"],
-                    ["privasi", FileLock, "Kebijakan Privasi"],
-                  ].map(([view, Icon, label]) => (
+              <div className="divide-y divide-slate-200">
+                {menuItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
                     <button
-                      key={view}
+                      key={item.view}
                       onClick={() => {
                         setErrorMessage("");
-                        setCurrentView(view);
+                        if (item.view === "ubah-profil") {
+                          setEditForm({ ...profile, avatarFile: null });
+                        }
+                        setCurrentView(item.view);
                       }}
-                      className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-medium transition shadow-sm cursor-pointer"
+                      className="w-full px-5 py-4 flex items-center gap-4 text-left hover:bg-slate-50 transition"
                     >
-                      <span className="flex items-center space-x-3">
-                        <Icon className="w-5 h-5 text-[#244275]" />
-                        <span>{label}</span>
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                      <Icon className="w-5 h-5 text-[#244275] shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-slate-800">{item.label}</p>
+                        <p className="text-sm text-slate-500">{item.description}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200">
+                <h2 className="text-sm font-semibold text-slate-800">Informasi</h2>
+              </div>
+              <div className="divide-y divide-slate-200">
+                {infoItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.view}
+                      onClick={() => {
+                        setErrorMessage("");
+                        setCurrentView(item.view);
+                      }}
+                      className="w-full px-5 py-4 flex items-center gap-4 text-left hover:bg-slate-50 transition"
+                    >
+                      <Icon className="w-5 h-5 text-[#244275] shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-slate-800">{item.label}</p>
+                        <p className="text-sm text-slate-500">{item.description}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

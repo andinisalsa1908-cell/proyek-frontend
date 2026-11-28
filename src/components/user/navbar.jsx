@@ -37,6 +37,7 @@ const Navbar = ({ onLogout }) => {
     ? [
         { to: "/", label: "Home" },
         { to: "/gunung", label: "Gunung" },
+        { to: "/rekomendasi", label: "Rekomendasi" },
         { to: "/riwayat", label: "Riwayat" },
         { to: "/daftar-admin-gunung", label: "Daftar Admin Gunung" },
         { to: "/profile", label: "Profil" },

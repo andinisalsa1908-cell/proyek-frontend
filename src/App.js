@@ -26,6 +26,7 @@ import RiwayatPengajuan from "./pages/user/private/RiwayatPengajuan";
 import Riwayat from "./pages/user/private/Riwayat";
 import DaftarAdminGunung from "./pages/user/private/DaftarAdminGunung";
 import Profile from "./pages/user/private/Profile";
+import Rekomendasi from "./pages/user/private/Rekomendasi";
 
 /* INI YANG DIGANTI */
 import ProtectedRoute from "./services/auth/protectedRoute";
@@ -140,6 +141,15 @@ function App() {
           element={
             <ProtectedRoute>
               <DaftarAdminGunung />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/rekomendasi"
+          element={
+            <ProtectedRoute>
+              <Rekomendasi />
             </ProtectedRoute>
           }
         />

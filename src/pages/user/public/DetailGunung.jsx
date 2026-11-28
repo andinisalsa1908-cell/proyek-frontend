@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { MapPin, Mountain } from "lucide-react";
+import { MapPin, Mountain, Package, Sparkles } from "lucide-react";
 import Navbar from "../../../components/user/navbar";
 import { getGunungDetail } from "../../../services/user/gunungService";
 import { getBasecampsByGunung } from "../../../services/user/basecampService";
+import {
+  getRecommendations,
+  logRecommendationEvent,
+} from "../../../services/user/recommendationService";
 
 const extractItem = (res) =>
   res?.data?.data || res?.data?.gunung || res?.data || null;
@@ -28,6 +32,28 @@ export default function DetailGunung() {
   const [basecamps, setBasecamps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [recommendedEquipments, setRecommendedEquipments] = useState([]);
+  const [loadingRecommended, setLoadingRecommended] = useState(false);
+
+  useEffect(() => {
+    const fetchRecommended = async () => {
+      const token = localStorage.getItem("token");
+      if (!token || !id) return;
+      try {
+        setLoadingRecommended(true);
+        const res = await getRecommendations({ gunungId: id });
+        const list = res?.data?.data?.equipments || [];
+        setRecommendedEquipments(Array.isArray(list) ? list.slice(0, 4) : []);
+      } catch (err) {
+        console.log("ERROR RECOMMENDATION GUNUNG:", err.response?.data || err);
+        setRecommendedEquipments([]);
+      } finally {
+        setLoadingRecommended(false);
+      }
+    };
+
+    fetchRecommended();
+  }, [id]);
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -269,6 +295,58 @@ export default function DetailGunung() {
           </div>
         )}
       </section>
+
+      {(loadingRecommended || recommendedEquipments.length > 0) && (
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 mt-8">
+          <div className="flex items-center gap-2 mb-4">
+            <Sparkles className="w-5 h-5 text-[#244275]" />
+            <h2 className="text-xl md:text-2xl font-extrabold text-[#244275]">Peralatan disarankan</h2>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            {loadingRecommended ? (
+              <p className="text-sm text-slate-500">Memuat rekomendasi peralatan...</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {recommendedEquipments.map((item) => (
+                  <div key={item.id} className="border border-slate-200 rounded-xl p-4 bg-slate-50/40">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                        <Package className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-800 truncate">{item.nama_alat}</p>
+                        <p className="text-xs text-slate-500">{item.kategori || "Peralatan"}</p>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-600 mt-3 leading-relaxed line-clamp-3">{item.reason}</p>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-[#244275]">
+                        Rp {Number(item.harga_sewa || 0).toLocaleString("id-ID")}
+                      </span>
+                      {item.basecamp?.id ? (
+                        <Link
+                          to={`/gunung/${id}/basecamp/${item.basecamp.id}`}
+                          onClick={() =>
+                            logRecommendationEvent({
+                              event_type: "click",
+                              target_type: "equipment",
+                              target_id: item.id,
+                              metadata: { source_page: "detail-gunung", gunung_id: id },
+                            }).catch(() => {})
+                          }
+                          className="text-xs font-medium text-[#244275] hover:underline"
+                        >
+                          Lihat basecamp
+                        </Link>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
