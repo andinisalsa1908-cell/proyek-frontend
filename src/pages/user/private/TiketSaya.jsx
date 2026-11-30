@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, MapPin, Mountain, RefreshCcw, Ticket } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import {
+  CalendarDays,
+  MapPin,
+  Mountain,
+  Navigation,
+  RefreshCcw,
+  Ticket,
+} from "lucide-react";
 
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
 import {
@@ -52,6 +60,11 @@ const canCancel = (status) => {
   return ["pending", "confirmed", "approved"].includes(s);
 };
 
+// Tracking hanya tersedia setelah admin basecamp melakukan check-in
+// dan pendakian belum di-checkout.
+const canTrack = (ticket) =>
+  Boolean(ticket?.checkin_at) && !ticket?.checkout_at;
+
 function EmptyState({ icon, message }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
@@ -62,6 +75,7 @@ function EmptyState({ icon, message }) {
 }
 
 export default function TiketSaya() {
+  const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -223,6 +237,28 @@ export default function TiketSaya() {
                           >
                             {ticket.status || "-"}
                           </span>
+
+                          {canTrack(ticket) ? (
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => navigate("/lacak-pendakian")}
+                                className="inline-flex items-center gap-2 bg-[#244275] hover:bg-[#1b3150] text-white text-sm font-bold px-4 py-2 rounded-xl transition-all"
+                              >
+                                <Navigation size={16} />
+                                Lacak Pendakian
+                              </button>
+                            </div>
+                          ) : null}
+
+                          {String(ticket.status || "").toLowerCase() ===
+                            "confirmed" &&
+                          !ticket.checkin_at &&
+                          !ticket.checkout_at ? (
+                            <p className="max-w-[190px] text-[11px] leading-snug text-slate-400 sm:ml-auto">
+                              Tracking aktif setelah check-in di basecamp.
+                            </p>
+                          ) : null}
 
                           {canCancel(ticket.status) && ticket.id ? (
                             <div>

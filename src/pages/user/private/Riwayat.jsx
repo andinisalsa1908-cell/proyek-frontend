@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   ClipboardList,
   MapPin,
   Mountain,
+  Navigation,
   RefreshCcw,
   Ticket,
   Users,
@@ -53,6 +54,11 @@ const getStatusColor = (status) => {
   }
 };
 
+// Tracking hanya tersedia setelah admin basecamp melakukan check-in
+// dan pendakian belum di-checkout.
+const canTrack = (ticket) =>
+  Boolean(ticket?.checkin_at) && !ticket?.checkout_at;
+
 const StatusBadge = ({ status }) => (
   <span
     className={`inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase border-2 ${getStatusColor(
@@ -73,6 +79,7 @@ function EmptyState({ icon, message }) {
 }
 
 export default function Riwayat() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("pemesanan");
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -315,6 +322,18 @@ export default function Riwayat() {
                             >
                               {payingId === item.id ? "Memproses..." : "Bayar Sekarang"}
                             </button>
+                          )}
+                          {canTrack(item) && (
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => navigate("/lacak-pendakian")}
+                                className="inline-flex items-center gap-2 bg-[#244275] hover:bg-[#1b3150] text-white px-4 py-2 rounded-xl text-sm font-bold transition-all"
+                              >
+                                <Navigation size={16} />
+                                Lacak Pendakian
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>

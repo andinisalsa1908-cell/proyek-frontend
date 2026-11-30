@@ -26,6 +26,7 @@ import RiwayatPengajuan from "./pages/user/private/RiwayatPengajuan";
 import Riwayat from "./pages/user/private/Riwayat";
 import DaftarAdminGunung from "./pages/user/private/DaftarAdminGunung";
 import Profile from "./pages/user/private/Profile";
+import LacakPendakian from "./pages/user/private/LacakPendakian";
 
 /* INI YANG DIGANTI */
 import ProtectedRoute from "./services/auth/protectedRoute";
@@ -95,6 +96,15 @@ function App() {
           element={
             <ProtectedRoute>
               <TiketSaya />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/lacak-pendakian"
+          element={
+            <ProtectedRoute>
+              <LacakPendakian />
             </ProtectedRoute>
           }
         />
