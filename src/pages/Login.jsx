@@ -29,6 +29,9 @@ const GoogleIcon = () => (
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // TODO: Ganti ke token asli Cloudflare Turnstile saat integrasi backend
+  const [captchaVerified, setCaptchaVerified] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [searchParams] = useSearchParams();
 
@@ -121,12 +124,27 @@ const Login = () => {
     navigate(roleRoutes[role] || "/", { replace: true });
   };
 
+  const handleDummyCaptchaChange = (checked) => {
+    setCaptchaVerified(checked);
+    setCaptchaToken(checked ? "dummy-captcha-token-login" : "");
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
 
+    if (!captchaVerified || !captchaToken) {
+      alert("Silakan centang verifikasi CAPTCHA terlebih dahulu.");
+      return;
+    }
+
     try {
       setSubmitting(true);
-      const res = await login({ email, password });
+      // TODO: Sesuaikan nama field captcha_token jika Agung menentukan nama lain di backend
+      const res = await login({
+        email,
+        password,
+        captcha_token: captchaToken,
+      });
       const user = res.user || res;
 
       let role = user?.role;
@@ -271,6 +289,24 @@ const Login = () => {
                 >
                   Lupa password?
                 </Link>
+              </div>
+
+              {/* TODO: Ganti kotak CAPTCHA dummy ini dengan Cloudflare Turnstile asli */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between gap-3">
+                <label className="flex items-center gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={captchaVerified}
+                    onChange={(e) => handleDummyCaptchaChange(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#244275] focus:ring-[#244275]"
+                  />
+                  <span className="text-sm font-medium text-slate-700">
+                    Saya bukan robot (CAPTCHA Dummy)
+                  </span>
+                </label>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Dummy
+                </span>
               </div>
 
               <button

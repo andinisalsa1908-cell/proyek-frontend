@@ -51,6 +51,9 @@ const GoogleIcon = () => (
 export default function Register() {
   const navigate = useNavigate();
   const [form, setForm] = useState(initialForm);
+  // TODO: Ganti ke token asli Cloudflare Turnstile saat integrasi backend
+  const [captchaVerified, setCaptchaVerified] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState([]);
   const [success, setSuccess] = useState(false);
@@ -68,11 +71,17 @@ export default function Register() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleDummyCaptchaChange = (checked) => {
+    setCaptchaVerified(checked);
+    setCaptchaToken(checked ? "dummy-captcha-token-register" : "");
+  };
+
   const validate = () => {
     if (!form.name.trim()) return "Nama lengkap wajib diisi.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return "Format email tidak valid.";
     if (form.password.length < 8) return "Password minimal 8 karakter.";
     if (form.password !== form.password_confirmation) return "Konfirmasi password tidak cocok.";
+    if (!captchaVerified || !captchaToken) return "Silakan centang verifikasi CAPTCHA terlebih dahulu.";
     return "";
   };
 
@@ -88,11 +97,13 @@ export default function Register() {
       setSubmitting(true);
       setErrors([]);
 
+      // TODO: Sesuaikan nama field captcha_token jika Agung menentukan nama lain di backend
       const res = await register({
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
         password_confirmation: form.password_confirmation,
+        captcha_token: captchaToken,
       });
 
       const data = res?.data?.data || res?.data || {};
@@ -291,6 +302,24 @@ export default function Register() {
                         required
                       />
                     </div>
+                  </div>
+
+                  {/* TODO: Ganti kotak CAPTCHA dummy ini dengan Cloudflare Turnstile asli */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between gap-3">
+                    <label className="flex items-center gap-3 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={captchaVerified}
+                        onChange={(e) => handleDummyCaptchaChange(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-[#244275] focus:ring-[#244275]"
+                      />
+                      <span className="text-sm font-medium text-slate-700">
+                        Saya bukan robot (CAPTCHA Dummy)
+                      </span>
+                    </label>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Dummy
+                    </span>
                   </div>
 
                   <button
