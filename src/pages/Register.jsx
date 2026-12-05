@@ -1,10 +1,14 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, ShieldCheck, User } from "lucide-react";
+import { Turnstile } from "@marsidev/react-turnstile";
 import { register } from "../services/auth/authService";
 
 const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
+
+const TURNSTILE_SITE_KEY =
+  process.env.REACT_APP_TURNSTILE_SITE_KEY || "0x4AAAAAAGgy7Bw6Dg-pvYYN";
 
 const initialForm = {
   name: "",
@@ -51,8 +55,6 @@ const GoogleIcon = () => (
 export default function Register() {
   const navigate = useNavigate();
   const [form, setForm] = useState(initialForm);
-  // TODO: Ganti ke token asli Cloudflare Turnstile saat integrasi backend
-  const [captchaVerified, setCaptchaVerified] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState([]);
@@ -71,17 +73,15 @@ export default function Register() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleDummyCaptchaChange = (checked) => {
-    setCaptchaVerified(checked);
-    setCaptchaToken(checked ? "dummy-captcha-token-register" : "");
-  };
-
   const validate = () => {
     if (!form.name.trim()) return "Nama lengkap wajib diisi.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return "Format email tidak valid.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
+      return "Format email tidak valid.";
     if (form.password.length < 8) return "Password minimal 8 karakter.";
-    if (form.password !== form.password_confirmation) return "Konfirmasi password tidak cocok.";
-    if (!captchaVerified || !captchaToken) return "Silakan centang verifikasi CAPTCHA terlebih dahulu.";
+    if (form.password !== form.password_confirmation)
+      return "Konfirmasi password tidak cocok.";
+    if (!captchaToken)
+      return "Silakan selesaikan verifikasi CAPTCHA terlebih dahulu.";
     return "";
   };
 
@@ -97,7 +97,6 @@ export default function Register() {
       setSubmitting(true);
       setErrors([]);
 
-      // TODO: Sesuaikan nama field captcha_token jika Agung menentukan nama lain di backend
       const res = await register({
         name: form.name.trim(),
         email: form.email.trim(),
@@ -165,7 +164,9 @@ export default function Register() {
                 <div className="flex items-start gap-3">
                   <ShieldCheck size={18} className="mt-0.5 text-[#f3e03b]" />
                   <div>
-                    <p className="text-sm font-semibold">Kami akan menjaga privasi anda</p>
+                    <p className="text-sm font-semibold">
+                      Kami akan menjaga privasi anda
+                    </p>
                     <p className="text-xs text-blue-100 mt-0.5">
                       Buat akun untuk merasakan pengalaman terbaik.
                     </p>
@@ -209,7 +210,10 @@ export default function Register() {
               <>
                 <div className="mb-8 text-center lg:text-left">
                   <div className="lg:hidden mb-4">
-                    <Link to="/" className="text-2xl font-black italic text-[#244275]">
+                    <Link
+                      to="/"
+                      className="text-2xl font-black italic text-[#244275]"
+                    >
                       SummitGo
                     </Link>
                   </div>
@@ -304,22 +308,13 @@ export default function Register() {
                     </div>
                   </div>
 
-                  {/* TODO: Ganti kotak CAPTCHA dummy ini dengan Cloudflare Turnstile asli */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between gap-3">
-                    <label className="flex items-center gap-3 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={captchaVerified}
-                        onChange={(e) => handleDummyCaptchaChange(e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-[#244275] focus:ring-[#244275]"
-                      />
-                      <span className="text-sm font-medium text-slate-700">
-                        Saya bukan robot (CAPTCHA Dummy)
-                      </span>
-                    </label>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      Dummy
-                    </span>
+                  <div className="flex justify-center py-1">
+                    <Turnstile
+                      siteKey={TURNSTILE_SITE_KEY}
+                      onSuccess={(token) => setCaptchaToken(token)}
+                      onExpire={() => setCaptchaToken("")}
+                      onError={() => setCaptchaToken("")}
+                    />
                   </div>
 
                   <button
