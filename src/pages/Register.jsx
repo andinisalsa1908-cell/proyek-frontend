@@ -7,8 +7,12 @@ import { register } from "../services/auth/authService";
 const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
 
+<<<<<<< HEAD
 const TURNSTILE_SITE_KEY =
   process.env.REACT_APP_TURNSTILE_SITE_KEY || "0x4AAAAAAGiav08f4wxtuW9F";
+=======
+const TURNSTILE_SITE_KEY = process.env.REACT_APP_TURNSTILE_SITE_KEY || "";
+>>>>>>> bfaabda (captcha fix)
 
 const initialForm = {
   name: "",
@@ -61,6 +65,7 @@ export default function Register() {
   const [errors, setErrors] = useState([]);
   const [success, setSuccess] = useState(false);
   const [autoLoggedIn, setAutoLoggedIn] = useState(false);
+  const captchaRef = useRef(null);
 
   const apiOrigin = useMemo(() => {
     try {
@@ -86,7 +91,7 @@ export default function Register() {
     if (form.password.length < 8) return "Password minimal 8 karakter.";
     if (form.password !== form.password_confirmation)
       return "Konfirmasi password tidak cocok.";
-    if (!captchaToken)
+    if (TURNSTILE_SITE_KEY && !captchaToken)
       return "Silakan selesaikan verifikasi CAPTCHA terlebih dahulu.";
     return "";
   };
@@ -108,7 +113,7 @@ export default function Register() {
         email: form.email.trim(),
         password: form.password,
         password_confirmation: form.password_confirmation,
-        captcha_token: captchaToken,
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
       });
 
       const data = res?.data?.data || res?.data || {};
@@ -126,6 +131,8 @@ export default function Register() {
       setSuccess(true);
     } catch (err) {
       console.log("ERROR REGISTER:", err.response?.data || err);
+      setCaptchaToken("");
+      captchaRef.current?.reset();
       setErrors(getErrorMessages(err));
       resetCaptcha();
     } finally {
@@ -315,6 +322,7 @@ export default function Register() {
                     </div>
                   </div>
 
+<<<<<<< HEAD
                   <div className="flex justify-center py-1">
                     <Turnstile
                       ref={turnstileRef}
@@ -324,6 +332,19 @@ export default function Register() {
                       onError={() => setCaptchaToken("")}
                     />
                   </div>
+=======
+                  {TURNSTILE_SITE_KEY ? (
+                    <div className="flex justify-center py-1">
+                      <Turnstile
+                        ref={captchaRef}
+                        siteKey={TURNSTILE_SITE_KEY}
+                        onSuccess={(token) => setCaptchaToken(token)}
+                        onExpire={() => setCaptchaToken("")}
+                        onError={() => setCaptchaToken("")}
+                      />
+                    </div>
+                  ) : null}
+>>>>>>> bfaabda (captcha fix)
 
                   <button
                     type="submit"

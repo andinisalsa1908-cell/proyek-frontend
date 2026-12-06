@@ -6,8 +6,12 @@ import { login } from "../services/auth/authService";
 const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
 
+<<<<<<< HEAD
 const TURNSTILE_SITE_KEY =
   process.env.REACT_APP_TURNSTILE_SITE_KEY || "0x4AAAAAAGiav08f4wxtuW9F";
+=======
+const TURNSTILE_SITE_KEY = process.env.REACT_APP_TURNSTILE_SITE_KEY || "";
+>>>>>>> bfaabda (captcha fix)
 
 const GoogleIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -36,6 +40,7 @@ const Login = () => {
   const [captchaToken, setCaptchaToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [searchParams] = useSearchParams();
+  const captchaRef = useRef(null);
 
   const navigate = useNavigate();
   const turnstileRef = useRef(null);
@@ -130,7 +135,7 @@ const Login = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (!captchaToken) {
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
       alert("Silakan selesaikan verifikasi CAPTCHA terlebih dahulu.");
       return;
     }
@@ -140,7 +145,7 @@ const Login = () => {
       const res = await login({
         email,
         password,
-        captcha_token: captchaToken,
+        ...(captchaToken ? { captcha_token: captchaToken } : {}),
       });
       const user = res.user || res;
 
@@ -159,7 +164,11 @@ const Login = () => {
     } catch (err) {
       console.log("ERROR:", err.response?.data || err);
       setCaptchaToken("");
+<<<<<<< HEAD
       turnstileRef.current?.reset();
+=======
+      captchaRef.current?.reset();
+>>>>>>> bfaabda (captcha fix)
       alert(err.response?.data?.message || "Login gagal!");
     } finally {
       setSubmitting(false);
@@ -290,6 +299,7 @@ const Login = () => {
                 </Link>
               </div>
 
+<<<<<<< HEAD
               <div className="flex justify-center py-1">
                 <Turnstile
                   ref={turnstileRef}
@@ -299,6 +309,19 @@ const Login = () => {
                   onError={() => setCaptchaToken("")}
                 />
               </div>
+=======
+              {TURNSTILE_SITE_KEY ? (
+                <div className="flex justify-center py-1">
+                  <Turnstile
+                    ref={captchaRef}
+                    siteKey={TURNSTILE_SITE_KEY}
+                    onSuccess={(token) => setCaptchaToken(token)}
+                    onExpire={() => setCaptchaToken("")}
+                    onError={() => setCaptchaToken("")}
+                  />
+                </div>
+              ) : null}
+>>>>>>> bfaabda (captcha fix)
 
               <button
                 type="submit"
