@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
+  CalendarClock,
   ClipboardList,
   MapPin,
   Mountain,
@@ -9,10 +10,17 @@ import {
   RefreshCcw,
   Ticket,
   Users,
+  X,
 } from "lucide-react";
 
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
-import { getBookings, payBooking, getBookingPaymentStatus } from "../../../services/user/tiketService";
+import {
+  getBookings,
+  payBooking,
+  getBookingPaymentStatus,
+  cancelBooking,
+  rescheduleBooking,
+} from "../../../services/user/tiketService";
 import { getPengajuan } from "../../../services/user/pengajuanService";
 
 const extractList = (res) =>
@@ -59,6 +67,33 @@ const getStatusColor = (status) => {
 const canTrack = (ticket) =>
   Boolean(ticket?.checkin_at) && !ticket?.checkout_at;
 
+const canCancel = (status) => String(status || "").toLowerCase() === "pending";
+
+const canReschedule = (status) =>
+  ["pending", "confirmed"].includes(String(status || "").toLowerCase());
+
+const toDateInputValue = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) {
+    // handle YYYY-MM-DD strings
+    const m = String(value).match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : "";
+  }
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${y}-${mo}-${da}`;
+};
+
+const todayDateValue = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${da}`;
+};
+
 const StatusBadge = ({ status }) => (
   <span
     className={`inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase border-2 ${getStatusColor(
@@ -86,6 +121,10 @@ export default function Riwayat() {
   const [pemesanan, setPemesanan] = useState([]);
   const [pendaftaran, setPendaftaran] = useState([]);
   const [payingId, setPayingId] = useState(null);
+  const [cancelingId, setCancelingId] = useState(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduling, setRescheduling] = useState(false);
 
   const [loadingPemesanan, setLoadingPemesanan] = useState(true);
   const [loadingPendaftaran, setLoadingPendaftaran] = useState(true);
@@ -156,6 +195,57 @@ export default function Riwayat() {
       alert(err?.response?.data?.message || "Gagal memproses pembayaran.");
     } finally {
       setPayingId(null);
+    }
+  };
+
+  const handleCancel = async (booking) => {
+    if (!booking?.id) return;
+    if (!window.confirm(`Yakin ingin membatalkan pesanan ${booking.kode_booking || ""}?`)) return;
+
+    try {
+      setCancelingId(booking.id);
+      await cancelBooking(booking.id);
+      await loadPemesanan();
+      alert("Pesanan berhasil dibatalkan.");
+    } catch (err) {
+      console.log("ERROR BATAL PESANAN:", err.response?.data || err);
+      alert(err?.response?.data?.message || "Gagal membatalkan pesanan.");
+    } finally {
+      setCancelingId(null);
+    }
+  };
+
+  const openReschedule = (booking) => {
+    setRescheduleTarget(booking);
+    setRescheduleDate(toDateInputValue(booking?.tanggal_naik || booking?.tanggal));
+  };
+
+  const closeReschedule = () => {
+    if (rescheduling) return;
+    setRescheduleTarget(null);
+    setRescheduleDate("");
+  };
+
+  const handleReschedule = async (e) => {
+    e.preventDefault();
+    if (!rescheduleTarget?.id) return;
+    if (!rescheduleDate) {
+      alert("Pilih tanggal naik baru terlebih dahulu.");
+      return;
+    }
+
+    try {
+      setRescheduling(true);
+      await rescheduleBooking(rescheduleTarget.id, { tanggal_naik: rescheduleDate });
+      await loadPemesanan();
+      setRescheduleTarget(null);
+      setRescheduleDate("");
+      alert("Jadwal pendakian berhasil diubah.");
+    } catch (err) {
+      console.log("ERROR RESCHEDULE:", err.response?.data || err);
+      alert(err?.response?.data?.message || "Gagal mengubah jadwal pendakian.");
+    } finally {
+      setRescheduling(false);
     }
   };
 
@@ -323,6 +413,32 @@ export default function Riwayat() {
                               {payingId === item.id ? "Memproses..." : "Bayar Sekarang"}
                             </button>
                           )}
+
+                          {(canReschedule(item.status) || canCancel(item.status)) && (
+                            <div className="flex flex-col sm:items-end gap-2 pt-1">
+                              {canReschedule(item.status) && (
+                                <button
+                                  type="button"
+                                  onClick={() => openReschedule(item)}
+                                  className="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-sm font-bold transition-all"
+                                >
+                                  <CalendarClock size={16} />
+                                  Reschedule
+                                </button>
+                              )}
+                              {canCancel(item.status) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCancel(item)}
+                                  disabled={cancelingId === item.id}
+                                  className="inline-flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white px-4 py-2 rounded-xl text-sm font-bold transition-all"
+                                >
+                                  {cancelingId === item.id ? "Membatalkan..." : "Batalkan Pesanan"}
+                                </button>
+                              )}
+                            </div>
+                          )}
+
                           {canTrack(item) && (
                             <div>
                               <button
@@ -440,6 +556,97 @@ export default function Riwayat() {
           )}
         </div>
       </div>
+
+      {rescheduleTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4"
+          onClick={closeReschedule}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-100">
+              <div>
+                <h3 className="text-lg font-bold text-[#244275]">Reschedule Pendakian</h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  Ubah tanggal naik untuk pesanan{" "}
+                  <span className="font-semibold text-[#244275]">
+                    {rescheduleTarget.kode_booking || "-"}
+                  </span>
+                  .
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeReschedule}
+                className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+                aria-label="Tutup"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleReschedule} className="px-6 py-5 space-y-4">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-600 space-y-1">
+                <p>
+                  <span className="text-slate-400">Gunung:</span>{" "}
+                  <span className="font-semibold text-[#244275]">
+                    {rescheduleTarget.gunung?.nama ||
+                      rescheduleTarget.gunung_nama ||
+                      rescheduleTarget.gunung ||
+                      "-"}
+                  </span>
+                </p>
+                <p>
+                  <span className="text-slate-400">Tanggal saat ini:</span>{" "}
+                  <span className="font-semibold">
+                    {formatTanggal(rescheduleTarget.tanggal_naik || rescheduleTarget.tanggal)}
+                  </span>
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Tanggal naik baru
+                </label>
+                <input
+                  type="date"
+                  value={rescheduleDate}
+                  min={todayDateValue()}
+                  onChange={(e) => setRescheduleDate(e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#244275]/30 focus:border-[#244275]"
+                  required
+                />
+                <p className="text-xs text-slate-400 mt-2">
+                  Reschedule hanya tersedia untuk pesanan berstatus pending/confirmed dan tergantung ketersediaan kuota.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeReschedule}
+                  disabled={rescheduling}
+                  className="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 disabled:opacity-60 transition-all"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={rescheduling}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-[#244275] hover:bg-[#1b3150] disabled:opacity-60 transition-all"
+                >
+                  <CalendarClock size={16} />
+                  {rescheduling ? "Menyimpan..." : "Simpan Jadwal"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </UserPrivateLayout>
   );
 }

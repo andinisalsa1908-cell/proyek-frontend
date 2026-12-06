@@ -26,6 +26,10 @@ export const cancelBooking = (id) => {
   return API.patch(`/user/bookings/${id}/cancel`);
 };
 
+export const rescheduleBooking = (id, payload) => {
+  return API.patch(`/user/bookings/${id}/reschedule`, payload);
+};
+
 export const getHistory = () => {
   return API.get("/user/bookings/history");
 };
