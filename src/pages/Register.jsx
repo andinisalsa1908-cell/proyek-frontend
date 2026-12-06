@@ -7,12 +7,7 @@ import { register } from "../services/auth/authService";
 const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
 
-<<<<<<< HEAD
-const TURNSTILE_SITE_KEY =
-  process.env.REACT_APP_TURNSTILE_SITE_KEY || "0x4AAAAAAGiav08f4wxtuW9F";
-=======
 const TURNSTILE_SITE_KEY = process.env.REACT_APP_TURNSTILE_SITE_KEY || "";
->>>>>>> bfaabda (captcha fix)
 
 const initialForm = {
   name: "",
@@ -65,7 +60,6 @@ export default function Register() {
   const [errors, setErrors] = useState([]);
   const [success, setSuccess] = useState(false);
   const [autoLoggedIn, setAutoLoggedIn] = useState(false);
-  const captchaRef = useRef(null);
 
   const apiOrigin = useMemo(() => {
     try {
@@ -131,10 +125,8 @@ export default function Register() {
       setSuccess(true);
     } catch (err) {
       console.log("ERROR REGISTER:", err.response?.data || err);
-      setCaptchaToken("");
-      captchaRef.current?.reset();
-      setErrors(getErrorMessages(err));
       resetCaptcha();
+      setErrors(getErrorMessages(err));
     } finally {
       setSubmitting(false);
     }
@@ -322,21 +314,10 @@ export default function Register() {
                     </div>
                   </div>
 
-<<<<<<< HEAD
-                  <div className="flex justify-center py-1">
-                    <Turnstile
-                      ref={turnstileRef}
-                      siteKey={TURNSTILE_SITE_KEY}
-                      onSuccess={(token) => setCaptchaToken(token)}
-                      onExpire={() => setCaptchaToken("")}
-                      onError={() => setCaptchaToken("")}
-                    />
-                  </div>
-=======
                   {TURNSTILE_SITE_KEY ? (
                     <div className="flex justify-center py-1">
                       <Turnstile
-                        ref={captchaRef}
+                        ref={turnstileRef}
                         siteKey={TURNSTILE_SITE_KEY}
                         onSuccess={(token) => setCaptchaToken(token)}
                         onExpire={() => setCaptchaToken("")}
@@ -344,7 +325,6 @@ export default function Register() {
                       />
                     </div>
                   ) : null}
->>>>>>> bfaabda (captcha fix)
 
                   <button
                     type="submit"
