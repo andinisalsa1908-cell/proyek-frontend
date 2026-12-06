@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, ShieldCheck, User } from "lucide-react";
 import { Turnstile } from "@marsidev/react-turnstile";
@@ -8,7 +8,7 @@ const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
 
 const TURNSTILE_SITE_KEY =
-  process.env.REACT_APP_TURNSTILE_SITE_KEY || "0x4AAAAAAGgy7Bw6Dg-pvYYN";
+  process.env.REACT_APP_TURNSTILE_SITE_KEY || "0x4AAAAAAGiav08f4wxtuW9F";
 
 const initialForm = {
   name: "",
@@ -54,6 +54,7 @@ const GoogleIcon = () => (
 
 export default function Register() {
   const navigate = useNavigate();
+  const turnstileRef = useRef(null);
   const [form, setForm] = useState(initialForm);
   const [captchaToken, setCaptchaToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -71,6 +72,11 @@ export default function Register() {
 
   const setField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const resetCaptcha = () => {
+    setCaptchaToken("");
+    turnstileRef.current?.reset();
   };
 
   const validate = () => {
@@ -121,6 +127,7 @@ export default function Register() {
     } catch (err) {
       console.log("ERROR REGISTER:", err.response?.data || err);
       setErrors(getErrorMessages(err));
+      resetCaptcha();
     } finally {
       setSubmitting(false);
     }
@@ -310,6 +317,7 @@ export default function Register() {
 
                   <div className="flex justify-center py-1">
                     <Turnstile
+                      ref={turnstileRef}
                       siteKey={TURNSTILE_SITE_KEY}
                       onSuccess={(token) => setCaptchaToken(token)}
                       onExpire={() => setCaptchaToken("")}

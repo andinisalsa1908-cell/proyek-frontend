@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { login } from "../services/auth/authService";
@@ -7,7 +7,7 @@ const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
 
 const TURNSTILE_SITE_KEY =
-  process.env.REACT_APP_TURNSTILE_SITE_KEY || "0x4AAAAAAGgy7Bw6Dg-pvYYN";
+  process.env.REACT_APP_TURNSTILE_SITE_KEY || "0x4AAAAAAGiav08f4wxtuW9F";
 
 const GoogleIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -38,6 +38,7 @@ const Login = () => {
   const [searchParams] = useSearchParams();
 
   const navigate = useNavigate();
+  const turnstileRef = useRef(null);
 
   const redirectParam = searchParams.get("redirect");
   const safeRedirect =
@@ -157,6 +158,8 @@ const Login = () => {
       redirectByRole(user);
     } catch (err) {
       console.log("ERROR:", err.response?.data || err);
+      setCaptchaToken("");
+      turnstileRef.current?.reset();
       alert(err.response?.data?.message || "Login gagal!");
     } finally {
       setSubmitting(false);
@@ -289,6 +292,7 @@ const Login = () => {
 
               <div className="flex justify-center py-1">
                 <Turnstile
+                  ref={turnstileRef}
                   siteKey={TURNSTILE_SITE_KEY}
                   onSuccess={(token) => setCaptchaToken(token)}
                   onExpire={() => setCaptchaToken("")}
