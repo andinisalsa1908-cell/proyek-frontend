@@ -70,7 +70,7 @@ const canTrack = (ticket) =>
 const canCancel = (status) => String(status || "").toLowerCase() === "pending";
 
 const canReschedule = (status) =>
-  ["pending", "confirmed"].includes(String(status || "").toLowerCase());
+  String(status || "").toLowerCase() === "pending";
 
 const toDateInputValue = (value) => {
   if (!value) return "";
@@ -621,7 +621,7 @@ export default function Riwayat() {
                   required
                 />
                 <p className="text-xs text-slate-400 mt-2">
-                  Reschedule hanya tersedia untuk pesanan berstatus pending/confirmed dan tergantung ketersediaan kuota.
+                  Reschedule hanya tersedia untuk pesanan berstatus pending dan tergantung ketersediaan kuota.
                 </p>
               </div>
 
