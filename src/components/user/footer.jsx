@@ -132,18 +132,10 @@ const Footer = () => {
           <ul className="space-y-2 text-[11px] text-slate-400">
             <li>
               <Link
-                to="/pesan-tiket"
+                to="/gunung"
                 className="hover:text-white transition-colors"
               >
                 Pesan Tiket Pendakian
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/tiket-saya"
-                className="hover:text-white transition-colors"
-              >
-                Tiket Saya
               </Link>
             </li>
             <li>

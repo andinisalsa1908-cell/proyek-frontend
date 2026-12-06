@@ -18,8 +18,6 @@ import DetailBasecamp from "./pages/user/public/DetailBasecamp";
 import BookingBasecamp from "./pages/user/private/BookingBasecamp";
 
 // Private
-import PesanTiket from "./pages/user/private/PesanTiket";
-import TiketSaya from "./pages/user/private/TiketSaya";
 import SewaPeralatan from "./pages/user/private/SewaPeralatan";
 import PengajuanGunung from "./pages/user/private/PengajuanGunung";
 import RiwayatPengajuan from "./pages/user/private/RiwayatPengajuan";
@@ -82,23 +80,8 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* USER PRIVATE */}
-        <Route
-          path="/pesan-tiket"
-          element={
-            <ProtectedRoute>
-              <PesanTiket />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/tiket-saya"
-          element={
-            <ProtectedRoute>
-              <TiketSaya />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/pesan-tiket" element={<Navigate to="/gunung" replace />} />
+        <Route path="/tiket-saya" element={<Navigate to="/riwayat" replace />} />
 
         <Route
           path="/lacak-pendakian"
