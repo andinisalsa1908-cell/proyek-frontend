@@ -1,8 +1,9 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, ShieldCheck, User } from "lucide-react";
 import { Turnstile } from "@marsidev/react-turnstile";
-import { register } from "../services/auth/authService";
+import { googleLogin, register } from "../services/auth/authService";
+import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 
 const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
@@ -30,27 +31,6 @@ const getErrorMessages = (err) => {
   return [data?.message || "Pendaftaran gagal. Silakan coba lagi."];
 };
 
-const GoogleIcon = () => (
-  <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      fill="#EA4335"
-      d="M12 10.2v3.9h5.4c-.24 1.26-.96 2.33-2.04 3.05l3.3 2.56c1.93-1.78 3.04-4.4 3.04-7.51 0-.72-.06-1.42-.19-2.09H12z"
-    />
-    <path
-      fill="#34A853"
-      d="M12 22c2.7 0 4.97-.9 6.63-2.44l-3.3-2.56c-.91.61-2.08.98-3.33.98-2.56 0-4.73-1.73-5.5-4.05H3.09v2.64A9.997 9.997 0 0 0 12 22z"
-    />
-    <path
-      fill="#4A90E2"
-      d="M6.5 13.93A6.01 6.01 0 0 1 6.19 12c0-.67.11-1.31.31-1.93V7.43H3.09A9.997 9.997 0 0 0 2 12c0 1.61.39 3.14 1.09 4.57l3.41-2.64z"
-    />
-    <path
-      fill="#FBBC05"
-      d="M12 5.98c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 2.99 14.69 2 12 2a9.997 9.997 0 0 0-8.91 5.43l3.41 2.64c.77-2.32 2.94-4.09 5.5-4.09z"
-    />
-  </svg>
-);
-
 export default function Register() {
   const navigate = useNavigate();
   const turnstileRef = useRef(null);
@@ -61,16 +41,35 @@ export default function Register() {
   const [success, setSuccess] = useState(false);
   const [autoLoggedIn, setAutoLoggedIn] = useState(false);
 
-  const apiOrigin = useMemo(() => {
-    try {
-      return new URL(process.env.REACT_APP_API_URL || "").origin;
-    } catch {
-      return "";
-    }
-  }, []);
-
   const setField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const redirectByRole = (user) => {
+    const role = user?.role || user?.roles?.[0]?.name || user?.roles?.[0];
+
+    const roleRoutes = {
+      super_admin: "/super-admin",
+      admin_basecamp: "/admin-basecamp",
+      admin_gunung: "/admin-gunung",
+      user: "/",
+    };
+
+    navigate(roleRoutes[role] || "/", { replace: true });
+  };
+
+  const handleGoogleCredential = async (credential) => {
+    try {
+      setSubmitting(true);
+      setErrors([]);
+      const res = await googleLogin({ id_token: credential });
+      redirectByRole(res.user || res);
+    } catch (err) {
+      console.log("ERROR GOOGLE:", err.response?.data || err);
+      setErrors(getErrorMessages(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const resetCaptcha = () => {
@@ -341,20 +340,12 @@ export default function Register() {
                   <div className="h-px flex-1 bg-slate-200" />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!apiOrigin) {
-                      setErrors(["Konfigurasi API tidak ditemukan."]);
-                      return;
-                    }
-                    window.location.href = `${apiOrigin}/auth/google/redirect`;
-                  }}
-                  className="w-full py-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition flex items-center justify-center gap-3"
-                >
-                  <GoogleIcon />
-                  Daftar dengan Google
-                </button>
+                <GoogleSignInButton
+                  onCredential={handleGoogleCredential}
+                  onError={(message) => setErrors([message])}
+                  disabled={submitting}
+                  text="signup_with"
+                />
 
                 <p className="text-center text-sm text-slate-500 mt-6">
                   Sudah punya akun?{" "}

@@ -76,6 +76,7 @@ jobs:
           # 🌟 KUNCI PERBAIKAN: Kirim secret langsung sebagai argument Docker Build
           build-args: |
             REACT_APP_API_URL=${{ secrets.REACT_APP_API_URL }}
+            REACT_APP_GOOGLE_CLIENT_ID=${{ secrets.REACT_APP_GOOGLE_CLIENT_ID }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

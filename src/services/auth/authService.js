@@ -29,5 +29,13 @@ export const logout = async () => {
   localStorage.clear();
 };
 
-export const googleLogin = (data) =>
-  API.post("/google-login", data);
+export const googleLogin = async (data) => {
+  localStorage.removeItem("token");
+
+  const res = await API.post("/google-login", data);
+
+  localStorage.setItem("token", res.data.token);
+  localStorage.setItem("user", JSON.stringify(res.data.user));
+
+  return res.data;
+};
