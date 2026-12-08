@@ -1,5 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { Navigation, Pagination } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+import "swiper/css";
+import "swiper/css/navigation";
+import "swiper/css/pagination";
 
 import UserLayout from "../../../layouts/UserLayout";
 import CardGunung from "../cardGunung";
@@ -47,7 +52,7 @@ export default function Home() {
     fetchData();
   }, []);
 
-  const gunungPopuler = useMemo(() => gunungs.slice(0, 3), [gunungs]);
+  const gunungPopuler = useMemo(() => gunungs.slice(0, 8), [gunungs]);
 
   const prevPromo = () => {
     if (promos.length === 0) return;
@@ -224,11 +229,26 @@ export default function Home() {
                 Memuat data gunung...
               </div>
             ) : gunungPopuler.length > 0 ? (
-              <div className="grid md:grid-cols-3 gap-6 text-left">
+              <Swiper
+                modules={[Navigation, Pagination]}
+                className="gunung-swiper text-left"
+                spaceBetween={8}
+                slidesPerView={1}
+                breakpoints={{
+                  640: { slidesPerView: 2 },
+                  1024: { slidesPerView: 3 },
+                }}
+                loop={gunungPopuler.length >= 6}
+                navigation
+                pagination={{ clickable: true }}
+                grabCursor
+              >
                 {gunungPopuler.map((gunung) => (
-                  <CardGunung key={gunung.id} gunung={gunung} />
+                  <SwiperSlide key={gunung.id}>
+                    <CardGunung gunung={gunung} />
+                  </SwiperSlide>
                 ))}
-              </div>
+              </Swiper>
             ) : (
               <div className="bg-white rounded-xl p-10 shadow-sm border border-slate-200 text-slate-500">
                 Belum ada data gunung yang tersedia.
