@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { googleLogin, login } from "../services/auth/authService";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
+import PasswordInput from "../components/common/PasswordInput";
 
 const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
@@ -248,11 +249,11 @@ const Login = () => {
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                   Password
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   placeholder="Masukkan password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
                   required
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#244275]/30 focus:border-[#244275] text-sm"
                 />

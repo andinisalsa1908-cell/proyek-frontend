@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
+import PasswordInput from "../../../components/common/PasswordInput";
 import {
   getProfile,
   updateProfile,
@@ -491,10 +492,10 @@ export default function Profile() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Kata sandi saat ini</label>
-                <input
-                  type="password"
+                <PasswordInput
                   value={passwordForm.current_password}
                   onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+                  autoComplete="current-password"
                   className={inputClassName}
                   required
                 />
@@ -502,10 +503,10 @@ export default function Profile() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Kata sandi baru</label>
-                <input
-                  type="password"
+                <PasswordInput
                   value={passwordForm.password}
                   onChange={(e) => setPasswordForm({ ...passwordForm, password: e.target.value })}
+                  autoComplete="new-password"
                   className={inputClassName}
                   required
                 />
@@ -513,12 +514,12 @@ export default function Profile() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Konfirmasi kata sandi baru</label>
-                <input
-                  type="password"
+                <PasswordInput
                   value={passwordForm.password_confirmation}
                   onChange={(e) =>
                     setPasswordForm({ ...passwordForm, password_confirmation: e.target.value })
                   }
+                  autoComplete="new-password"
                   className={inputClassName}
                   required
                 />

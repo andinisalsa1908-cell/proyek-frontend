@@ -4,6 +4,7 @@ import { Check, ShieldCheck, User } from "lucide-react";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { googleLogin, register } from "../services/auth/authService";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
+import PasswordInput from "../components/common/PasswordInput";
 
 const MOUNTAIN_IMAGE =
   "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
@@ -288,11 +289,11 @@ export default function Register() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className={labelClass}>Password</label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         value={form.password}
                         onChange={(e) => setField("password", e.target.value)}
                         placeholder="Min. 8 karakter"
+                        autoComplete="new-password"
                         className={inputClass}
                         required
                       />
@@ -300,13 +301,13 @@ export default function Register() {
 
                     <div>
                       <label className={labelClass}>Konfirmasi Password</label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         value={form.password_confirmation}
                         onChange={(e) =>
                           setField("password_confirmation", e.target.value)
                         }
                         placeholder="Ulangi password"
+                        autoComplete="new-password"
                         className={inputClass}
                         required
                       />
