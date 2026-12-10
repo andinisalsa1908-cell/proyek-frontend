@@ -1,4 +1,5 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import AdminLayout from "./layouts/AdminLayout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -56,9 +57,35 @@ import LaporanAdminGunung from "./pages/admin-gunung/LaporanAdminGunung";
 import LacakPendaki from "./pages/tracking/LacakPendaki";
 import ChatbotWidget from "./components/chatbot/ChatbotWidget";
 
+function PaymentReturnCatcher() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get("order_id");
+    const status =
+      params.get("transaction_status") || params.get("status_code");
+
+    // Midtrans terkadang kembali ke root aplikasi dengan query params.
+    if (!orderId || !status) return;
+
+    const bookingId = sessionStorage.getItem("pendingPaymentBooking");
+    sessionStorage.removeItem("pendingPaymentBooking");
+
+    const target = `/riwayat?payment=finish${
+      bookingId ? `&booking=${bookingId}` : ""
+    }`;
+
+    navigate(target, { replace: true });
+  }, [navigate]);
+
+  return null;
+}
+
 function App() {
   return (
     <Router>
+      <PaymentReturnCatcher />
       <Routes>
         {/* USER PUBLIC */}
         <Route path="/" element={<Home />} />

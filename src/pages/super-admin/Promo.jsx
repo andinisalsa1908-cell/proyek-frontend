@@ -16,13 +16,25 @@ import {
 } from '../../services/super-admin/superAdminService';
 
 const emptyForm = {
-  code: '',
-  title: '',
-  tag: '',
-  description: '',
-  valid_until: '',
-  image_url: '',
-  is_active: true,
+  kode_promo: '',
+  jenis_potongan: 'nominal',
+  nilai_potongan: '',
+  kuota: '',
+  berlaku_sampai: '',
+  status_aktif: true,
+};
+
+const formatRupiah = (value) =>
+  `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
+
+const formatPotongan = (promo) => {
+  const nilai = Number(promo?.nilai_potongan || 0);
+
+  if (promo?.jenis_potongan === 'persen') {
+    return `${nilai}%`;
+  }
+
+  return formatRupiah(nilai);
 };
 
 const Promo = () => {
@@ -47,8 +59,6 @@ const Promo = () => {
       setLoading(true);
 
       const res = await getPromos();
-
-      console.log("PROMOS:", res.data);
 
       // dukung response array langsung maupun pagination
       setPromos(res.data.data.data || res.data.data || []);
@@ -78,17 +88,16 @@ const Promo = () => {
   };
 
   const openEditModal = (promo) => {
+    const tanggal = promo.berlaku_sampai || promo.valid_until || '';
+
     setEditingId(promo.id);
     setForm({
-      code: promo.code || '',
-      title: promo.title || '',
-      tag: promo.tag || '',
-      description: promo.description || '',
-      valid_until: promo.valid_until
-        ? String(promo.valid_until).slice(0, 10)
-        : '',
-      image_url: promo.image_url || '',
-      is_active: promo.is_active ?? true,
+      kode_promo: promo.kode_promo || promo.code || '',
+      jenis_potongan: promo.jenis_potongan || 'nominal',
+      nilai_potongan: promo.nilai_potongan ?? '',
+      kuota: promo.kuota ?? '',
+      berlaku_sampai: tanggal ? String(tanggal).slice(0, 10) : '',
+      status_aktif: Boolean(promo.status_aktif ?? true),
     });
     setIsModalOpen(true);
   };
@@ -114,8 +123,30 @@ const Promo = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.code.trim() || !form.title.trim()) {
-      alert('Kode dan judul promo wajib diisi');
+    const kode = form.kode_promo.trim().toUpperCase();
+    const nilai = Number(form.nilai_potongan);
+    const kuota = Number(form.kuota);
+    const errors = [];
+
+    if (!kode) errors.push('Kode promo wajib diisi');
+    if (!['nominal', 'persen'].includes(form.jenis_potongan)) {
+      errors.push('Jenis potongan tidak valid');
+    }
+    if (!Number.isFinite(nilai) || nilai <= 0) {
+      errors.push('Nilai potongan harus lebih dari 0');
+    }
+    if (form.jenis_potongan === 'persen' && nilai > 100) {
+      errors.push('Nilai potongan persen maksimal 100');
+    }
+    if (!Number.isFinite(kuota) || kuota < 0) {
+      errors.push('Kuota tidak boleh negatif');
+    }
+    if (!form.berlaku_sampai) {
+      errors.push('Tanggal berlaku sampai wajib diisi');
+    }
+
+    if (errors.length > 0) {
+      alert(errors.join('\n'));
       return;
     }
 
@@ -124,13 +155,12 @@ const Promo = () => {
       setSaving(true);
 
       const payload = {
-        ...form,
-        code: form.code.trim().toUpperCase(),
-        title: form.title.trim(),
-        tag: form.tag.trim(),
-        description: form.description.trim(),
-        valid_until: form.valid_until || null,
-        image_url: form.image_url.trim(),
+        kode_promo: kode,
+        jenis_potongan: form.jenis_potongan,
+        nilai_potongan: Math.round(nilai),
+        kuota: Math.round(kuota),
+        berlaku_sampai: form.berlaku_sampai,
+        status_aktif: form.status_aktif,
       };
 
       if (editingId) {
@@ -148,9 +178,15 @@ const Promo = () => {
 
       console.log("ERROR SAVE PROMO:", err.response?.data);
 
+      const data = err.response?.data;
+      const validationErrors = data?.errors
+        ? Object.values(data.errors).flat()
+        : [];
+
       alert(
-        err.response?.data?.message ||
-        'Gagal menyimpan promo'
+        validationErrors.length > 0
+          ? validationErrors.join('\n')
+          : data?.message || 'Gagal menyimpan promo'
       );
 
     } finally {
@@ -195,9 +231,8 @@ const Promo = () => {
     const keyword = search.toLowerCase();
 
     return (
-      item.code?.toLowerCase().includes(keyword) ||
-      item.title?.toLowerCase().includes(keyword) ||
-      item.tag?.toLowerCase().includes(keyword)
+      item.kode_promo?.toLowerCase().includes(keyword) ||
+      item.jenis_potongan?.toLowerCase().includes(keyword)
     );
   });
 
@@ -227,7 +262,7 @@ const Promo = () => {
           </h1>
 
           <p className="text-gray-500 mt-2">
-            Kelola banner dan kode promo yang tampil di halaman utama
+            Kelola kode promo yang tampil di halaman utama
           </p>
         </div>
 
@@ -253,7 +288,7 @@ const Promo = () => {
 
           <input
             type="text"
-            placeholder="Cari kode atau judul promo..."
+            placeholder="Cari kode promo..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-12 pr-4 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
@@ -266,7 +301,7 @@ const Promo = () => {
       {/* TABLE HEADER */}
       <div className="grid grid-cols-6 bg-[#b9d1f1] p-4 rounded-full mb-6 shadow-sm">
 
-        {['Kode', 'Judul', 'Tag', 'Masa Berlaku', 'Status', 'Aksi'].map((head) => (
+        {['Kode', 'Potongan', 'Kuota', 'Berlaku Sampai', 'Status', 'Aksi'].map((head) => (
 
           <div
             key={head}
@@ -300,35 +335,40 @@ const Promo = () => {
               {/* KODE */}
               <div className="flex justify-center">
                 <span className="bg-[#24426d]/10 text-[#24426d] font-bold text-sm px-4 py-1 rounded-full tracking-wider">
-                  {item.code || '-'}
+                  {item.kode_promo || '-'}
                 </span>
               </div>
 
-              {/* JUDUL */}
-              <div className="text-center font-medium text-gray-700 truncate px-2">
-                {item.title || '-'}
+              {/* POTONGAN */}
+              <div className="text-center font-medium text-gray-700">
+                <span className="font-bold text-[#24426d]">
+                  {formatPotongan(item)}
+                </span>
+                <span className="block text-[11px] uppercase tracking-wide text-gray-400">
+                  {item.jenis_potongan || '-'}
+                </span>
               </div>
 
-              {/* TAG */}
-              <div className="text-center font-medium text-gray-700 truncate px-2">
-                {item.tag || '-'}
+              {/* KUOTA */}
+              <div className="text-center font-medium text-gray-700">
+                {item.kuota ?? '-'}
               </div>
 
               {/* MASA BERLAKU */}
               <div className="text-center font-medium text-gray-700">
-                {formatDate(item.valid_until)}
+                {formatDate(item.berlaku_sampai)}
               </div>
 
               {/* STATUS */}
               <div className="flex justify-center">
                 <span
                   className={`px-4 py-1 rounded-full text-xs font-bold uppercase ${
-                    item.is_active
+                    item.status_aktif
                       ? 'bg-green-100 text-green-700'
                       : 'bg-gray-100 text-gray-500'
                   }`}
                 >
-                  {item.is_active ? 'Aktif' : 'Nonaktif'}
+                  {item.status_aktif ? 'Aktif' : 'Nonaktif'}
                 </span>
               </div>
 
@@ -401,7 +441,7 @@ const Promo = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
 
-              {/* KODE + TAG */}
+              {/* KODE + JENIS */}
               <div className="grid md:grid-cols-2 gap-4">
 
                 <div>
@@ -411,8 +451,8 @@ const Promo = () => {
 
                   <input
                     type="text"
-                    name="code"
-                    value={form.code}
+                    name="kode_promo"
+                    value={form.kode_promo}
                     onChange={handleChange}
                     placeholder="SUMMIT30"
                     className="w-full px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d] uppercase"
@@ -421,54 +461,61 @@ const Promo = () => {
 
                 <div>
                   <label className="block text-sm font-bold text-[#24426d] mb-2">
-                    Tag Banner
+                    Jenis Potongan
+                  </label>
+
+                  <select
+                    name="jenis_potongan"
+                    value={form.jenis_potongan}
+                    onChange={handleChange}
+                    className="w-full px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d] bg-white"
+                  >
+                    <option value="nominal">Nominal (Rp)</option>
+                    <option value="persen">Persen (%)</option>
+                  </select>
+                </div>
+
+              </div>
+
+              {/* NILAI + KUOTA */}
+              <div className="grid md:grid-cols-2 gap-4">
+
+                <div>
+                  <label className="block text-sm font-bold text-[#24426d] mb-2">
+                    Nilai Potongan
                   </label>
 
                   <input
-                    type="text"
-                    name="tag"
-                    value={form.tag}
+                    type="number"
+                    name="nilai_potongan"
+                    value={form.nilai_potongan}
                     onChange={handleChange}
-                    placeholder="FLASH SALE 30%"
+                    min="1"
+                    max={form.jenis_potongan === 'persen' ? 100 : undefined}
+                    placeholder={form.jenis_potongan === 'persen' ? '30' : '30000'}
+                    className="w-full px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-[#24426d] mb-2">
+                    Kuota Penggunaan
+                  </label>
+
+                  <input
+                    type="number"
+                    name="kuota"
+                    value={form.kuota}
+                    onChange={handleChange}
+                    min="0"
+                    placeholder="100"
                     className="w-full px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
                   />
                 </div>
 
               </div>
 
-              {/* JUDUL */}
-              <div>
-                <label className="block text-sm font-bold text-[#24426d] mb-2">
-                  Judul Promo
-                </label>
-
-                <input
-                  type="text"
-                  name="title"
-                  value={form.title}
-                  onChange={handleChange}
-                  placeholder="Diskon Tiket Pendakian Akhir Pekan"
-                  className="w-full px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
-                />
-              </div>
-
-              {/* DESKRIPSI */}
-              <div>
-                <label className="block text-sm font-bold text-[#24426d] mb-2">
-                  Deskripsi
-                </label>
-
-                <textarea
-                  name="description"
-                  value={form.description}
-                  onChange={handleChange}
-                  rows={3}
-                  placeholder="Deskripsi singkat promo..."
-                  className="w-full px-5 py-3 rounded-[24px] border border-gray-200 outline-none focus:border-[#24426d] resize-none"
-                />
-              </div>
-
-              {/* MASA BERLAKU + STATUS */}
+              {/* BERLAKU + STATUS */}
               <div className="grid md:grid-cols-2 gap-4 items-end">
 
                 <div>
@@ -478,8 +525,8 @@ const Promo = () => {
 
                   <input
                     type="date"
-                    name="valid_until"
-                    value={form.valid_until}
+                    name="berlaku_sampai"
+                    value={form.berlaku_sampai}
                     onChange={handleChange}
                     className="w-full px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
                   />
@@ -488,8 +535,8 @@ const Promo = () => {
                 <label className="flex items-center gap-3 px-5 py-3 rounded-full border border-gray-200 cursor-pointer select-none">
                   <input
                     type="checkbox"
-                    name="is_active"
-                    checked={form.is_active}
+                    name="status_aktif"
+                    checked={form.status_aktif}
                     onChange={handleChange}
                     className="w-5 h-5 accent-[#24426d]"
                   />
@@ -499,22 +546,6 @@ const Promo = () => {
                   </span>
                 </label>
 
-              </div>
-
-              {/* GAMBAR */}
-              <div>
-                <label className="block text-sm font-bold text-[#24426d] mb-2">
-                  URL Gambar Banner
-                </label>
-
-                <input
-                  type="url"
-                  name="image_url"
-                  value={form.image_url}
-                  onChange={handleChange}
-                  placeholder="https://..."
-                  className="w-full px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
-                />
               </div>
 
               {/* ACTION */}

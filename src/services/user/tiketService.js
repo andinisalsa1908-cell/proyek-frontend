@@ -15,7 +15,15 @@ export const createBooking = (data) => {
 };
 
 export const payBooking = (id, payload = {}) => {
-  return API.post(`/user/bookings/${id}/pay`, payload);
+  const finishRedirectUrl = `${window.location.origin}/riwayat?payment=finish&booking=${id}`;
+
+  // Simpan booking id sebagai cadangan jika Midtrans kembali ke root aplikasi.
+  sessionStorage.setItem("pendingPaymentBooking", String(id));
+
+  return API.post(`/user/bookings/${id}/pay`, {
+    ...payload,
+    finish_redirect_url: finishRedirectUrl,
+  });
 };
 
 export const getBookingPaymentStatus = (id) => {
