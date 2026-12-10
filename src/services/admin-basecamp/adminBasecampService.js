@@ -16,6 +16,9 @@ export const checkinBooking = (id) =>
 export const checkoutBooking = (id) =>
   API.patch(`/admin-basecamp/bookings/${id}/checkout`);
 
+export const cancelBooking = (id, data = {}) =>
+  API.patch(`/admin-basecamp/bookings/${id}/cancel`, data);
+
 
 // 🔹 BASECAMP (harga tiket dikelola admin basecamp)
 export const getBasecamp = () =>
@@ -27,7 +30,10 @@ export const updateHargaTiket = (data) =>
 
 // 🔹 KUOTA
 export const getKuotas = (basecampId) =>
-  API.get(`/admin-basecamp/basecamps/${basecampId}/kuotas`);
+  API.get(`/admin-basecamp/basecamps/${basecampId}/kuotas`, {
+    // Cache-buster agar data kuota terbaru selalu diambil dari server.
+    params: { _t: Date.now() },
+  });
 
 export const getKuotaDetail = (basecampId, id) =>
   API.get(`/admin-basecamp/basecamps/${basecampId}/kuotas/${id}`);
@@ -47,7 +53,10 @@ export const getKategoriPeralatans = () =>
   API.get(`/admin-basecamp/kategori-peralatan`);
 
 export const getPeralatans = (basecampId) =>
-  API.get(`/admin-basecamp/basecamps/${basecampId}/peralatans`);
+  API.get(`/admin-basecamp/basecamps/${basecampId}/peralatans`, {
+    // Cache-buster agar data peralatan terbaru selalu diambil dari server.
+    params: { _t: Date.now() },
+  });
 
 export const getPeralatanDetail = (basecampId, id) =>
   API.get(`/admin-basecamp/basecamps/${basecampId}/peralatans/${id}`);

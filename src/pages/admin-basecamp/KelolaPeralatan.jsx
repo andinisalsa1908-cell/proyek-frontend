@@ -6,6 +6,7 @@ import {
   X,
   Search,
   Package,
+  RefreshCw,
 } from "lucide-react";
 
 import {
@@ -65,10 +66,20 @@ const KelolaPeralatan = () => {
 
       console.log("PERALATAN:", res.data);
 
+      // Backend bisa mengembalikan array langsung (data) atau hasil
+      // pagination (data.data). Tangani keduanya.
+      const raw =
+        res.data?.data?.data ||
+        res.data?.data ||
+        res.data ||
+        [];
+
+      const list = Array.isArray(raw) ? raw : [];
+
+      // Urutkan dari id terbesar supaya data yang baru ditambahkan
+      // selalu tampil paling atas.
       setPeralatans(
-        res.data.data?.data ||
-        res.data.data ||
-        []
+        [...list].sort((a, b) => Number(b.id) - Number(a.id))
       );
 
     } catch (err) {
@@ -164,11 +175,21 @@ const KelolaPeralatan = () => {
 
         formData.append("_method", "PUT");
 
-        await updatePeralatan(
+        const res = await updatePeralatan(
           basecampId,
           form.id,
           formData
         );
+
+        // Perbarui data di state tanpa menunggu reload.
+        const updated = res?.data?.data;
+        if (updated?.id) {
+          setPeralatans((prev) =>
+            prev.map((item) =>
+              item.id === updated.id ? { ...item, ...updated } : item
+            )
+          );
+        }
 
         setNotif({
           type: "success",
@@ -177,10 +198,19 @@ const KelolaPeralatan = () => {
 
       } else {
 
-        await createPeralatan(
+        const res = await createPeralatan(
           basecampId,
           formData
         );
+
+        // Langsung tampilkan item baru di paling atas.
+        const created = res?.data?.data;
+        if (created?.id) {
+          setPeralatans((prev) => [
+            created,
+            ...prev.filter((item) => item.id !== created.id),
+          ]);
+        }
 
         setNotif({
           type: "success",
@@ -251,7 +281,9 @@ const KelolaPeralatan = () => {
 
   // ================= FILTER SEARCH =================
   const filteredPeralatans = peralatans.filter((item) =>
-    item.nama?.toLowerCase().includes(search.toLowerCase())
+    (item.nama_alat || item.nama || "")
+      .toLowerCase()
+      .includes(search.toLowerCase())
   );
 
   // ================= FORMAT RUPIAH =================
@@ -274,13 +306,25 @@ const KelolaPeralatan = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => openModal()}
-          className="flex items-center gap-2 bg-[#24426d] text-white px-6 py-3 rounded-full hover:bg-[#1a3152] transition-all active:scale-95"
-        >
-          <Plus size={18} />
-          Tambah Peralatan
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={fetchPeralatans}
+            disabled={loading}
+            title="Muat ulang data peralatan"
+            className="flex items-center gap-2 bg-white text-[#24426d] border border-[#24426d]/20 px-5 py-3 rounded-full hover:bg-blue-50 transition-all active:scale-95 disabled:opacity-60"
+          >
+            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+            Muat Ulang
+          </button>
+
+          <button
+            onClick={() => openModal()}
+            className="flex items-center gap-2 bg-[#24426d] text-white px-6 py-3 rounded-full hover:bg-[#1a3152] transition-all active:scale-95"
+          >
+            <Plus size={18} />
+            Tambah Peralatan
+          </button>
+        </div>
 
       </div>
 

@@ -19,7 +19,8 @@ import {
   getBookings,
   confirmBooking,
   checkinBooking,
-  checkoutBooking
+  checkoutBooking,
+  cancelBooking
 } from '../../services/admin-basecamp/adminBasecampService';
 
 const QR_ELEMENT_ID = 'validasi-tiket-qr-reader';
@@ -246,6 +247,41 @@ const ValidasiTiket = () => {
   };
 
   // =========================
+  // BATALKAN TIKET (data tidak valid)
+  // =========================
+  const batalkanTiket = async (tiket) => {
+    const konfirmasi = window.confirm(
+      `Batalkan tiket ${tiket.kode_booking} milik ${tiket.user?.name || '-'}?\n\nKuota dan stok peralatan akan dikembalikan.`
+    );
+
+    if (!konfirmasi) return;
+
+    const alasan = window.prompt(
+      'Alasan pembatalan (opsional):',
+      'Data pendaki tidak valid'
+    );
+
+    if (alasan === null) return; // user menekan Cancel
+
+    setProcessingId(tiket.id);
+
+    try {
+      await cancelBooking(tiket.id, { alasan });
+
+      showNotif('success', 'Tiket berhasil dibatalkan');
+
+      await fetchBookings(inputCari.trim());
+    } catch (err) {
+      showNotif(
+        'error',
+        ambilPesanError(err, 'Gagal membatalkan tiket')
+      );
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  // =========================
   // STATUS COLOR
   // =========================
   const getStatusColor = (status) => {
@@ -293,28 +329,22 @@ const ValidasiTiket = () => {
       </button>
     );
 
+    // Tombol batal untuk tiket yang datanya tidak valid.
+    const tombolBatal = () => (
+      <button
+        onClick={() => batalkanTiket(tiket)}
+        disabled={sedangProses}
+        className="border-2 border-red-500 text-red-600 hover:bg-red-50 font-black py-3 px-8 rounded-full text-sm shadow-sm transition-all active:scale-95 disabled:opacity-60 flex items-center gap-2"
+      >
+        <X size={18} />
+        BATALKAN TIKET
+      </button>
+    );
+
     if (tiket.status === 'cancelled') {
       return (
         <div className="py-4 px-10 border-4 border-red-300 text-red-500 rounded-full font-black text-lg bg-red-50">
           TIKET DIBATALKAN
-        </div>
-      );
-    }
-
-    if (tiket.status === 'pending') {
-      return (
-        <div className="w-full flex flex-col items-center gap-3">
-          <p className="text-sm font-semibold text-yellow-600 text-center">
-            Booking belum terkonfirmasi. Konfirmasi setelah pembayaran
-            diverifikasi.
-          </p>
-
-          {tombol(
-            () => jalankanAksi(tiket, 'confirm'),
-            'bg-[#24426d] hover:bg-[#1b3150] text-white',
-            <CheckCircle2 size={22} />,
-            'KONFIRMASI BOOKING'
-          )}
         </div>
       );
     }
@@ -328,6 +358,27 @@ const ValidasiTiket = () => {
       );
     }
 
+    if (tiket.status === 'pending') {
+      return (
+        <div className="w-full flex flex-col items-center gap-3">
+          <p className="text-sm font-semibold text-yellow-600 text-center">
+            Booking belum terkonfirmasi. Konfirmasi setelah pembayaran
+            diverifikasi.
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-3">
+            {tombol(
+              () => jalankanAksi(tiket, 'confirm'),
+              'bg-[#24426d] hover:bg-[#1b3150] text-white',
+              <CheckCircle2 size={22} />,
+              'KONFIRMASI BOOKING'
+            )}
+            {tombolBatal()}
+          </div>
+        </div>
+      );
+    }
+
     if (tiket.checkin_at) {
       return (
         <div className="w-full flex flex-col items-center gap-3">
@@ -335,22 +386,30 @@ const ValidasiTiket = () => {
             Check-in: {formatWaktu(tiket.checkin_at)}
           </p>
 
-          {tombol(
-            () => jalankanAksi(tiket, 'checkout'),
-            'bg-red-600 hover:bg-red-700 text-white',
-            <LogOut size={22} />,
-            'CHECKOUT PENDAKI'
-          )}
+          <div className="flex flex-wrap justify-center gap-3">
+            {tombol(
+              () => jalankanAksi(tiket, 'checkout'),
+              'bg-red-600 hover:bg-red-700 text-white',
+              <LogOut size={22} />,
+              'CHECKOUT PENDAKI'
+            )}
+            {tombolBatal()}
+          </div>
         </div>
       );
     }
 
     if (tiket.status === 'confirmed') {
-      return tombol(
-        () => jalankanAksi(tiket, 'checkin'),
-        'bg-[#24426d] hover:bg-[#1b3150] text-white',
-        <CheckCircle2 size={22} />,
-        'KONFIRMASI CHECK-IN'
+      return (
+        <div className="flex flex-wrap justify-center gap-3">
+          {tombol(
+            () => jalankanAksi(tiket, 'checkin'),
+            'bg-[#24426d] hover:bg-[#1b3150] text-white',
+            <CheckCircle2 size={22} />,
+            'KONFIRMASI CHECK-IN'
+          )}
+          {tombolBatal()}
+        </div>
       );
     }
 

@@ -5,7 +5,8 @@ import {
   CheckCircle,
   LogOut,
   BadgeCheck,
-  Loader2
+  Loader2,
+  XCircle
 } from 'lucide-react';
 
 // 🔹 SERVICES
@@ -13,7 +14,8 @@ import {
   getBookings,
   confirmBooking,
   checkinBooking,
-  checkoutBooking
+  checkoutBooking,
+  cancelBooking
 } from '../../services/admin-basecamp/adminBasecampService';
 
 const ambilPesanError = (err, fallback) => {
@@ -105,6 +107,37 @@ const KelolaPendaki = () => {
   };
 
   // =========================
+  // BATALKAN TIKET
+  // =========================
+  const batalkanPendaki = async (item) => {
+    const konfirmasi = window.confirm(
+      `Batalkan tiket ${item.kode_booking || item.id} milik ${item.user?.name || '-'}?\n\nKuota dan stok peralatan akan dikembalikan.`
+    );
+
+    if (!konfirmasi) return;
+
+    const alasan = window.prompt(
+      'Alasan pembatalan (opsional):',
+      'Data pendaki tidak valid'
+    );
+
+    if (alasan === null) return;
+
+    setProcessingId(item.id);
+
+    try {
+      await cancelBooking(item.id, { alasan });
+      alert('Tiket berhasil dibatalkan');
+      await fetchBookings();
+    } catch (err) {
+      console.log(err.response?.data);
+      alert(ambilPesanError(err, 'Gagal membatalkan tiket'));
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  // =========================
   // FILTER DATA
   // =========================
   const dataTerfilter = daftarPendaki.filter((item) => {
@@ -169,16 +202,30 @@ const KelolaPendaki = () => {
       );
     }
 
+    // Tombol batal (untuk tiket yang datanya tidak valid).
+    const tombolBatal = (
+      <button
+        onClick={() => batalkanPendaki(item)}
+        className="text-red-500 hover:scale-110"
+        title="Batalkan tiket"
+      >
+        <XCircle size={22} />
+      </button>
+    );
+
     // Belum dibayar / belum dikonfirmasi
     if (item.status === 'pending') {
       return (
-        <button
-          onClick={() => handleAction(item.id, 'confirm')}
-          className="text-blue-600 hover:scale-110"
-          title="Konfirmasi booking"
-        >
-          <BadgeCheck size={22} />
-        </button>
+        <>
+          <button
+            onClick={() => handleAction(item.id, 'confirm')}
+            className="text-blue-600 hover:scale-110"
+            title="Konfirmasi booking"
+          >
+            <BadgeCheck size={22} />
+          </button>
+          {tombolBatal}
+        </>
       );
     }
 
@@ -197,26 +244,32 @@ const KelolaPendaki = () => {
     // Sudah check-in, belum checkout
     if (item.checkin_at) {
       return (
-        <button
-          onClick={() => handleAction(item.id, 'checkout')}
-          className="text-red-600 hover:scale-110"
-          title="Checkout pendaki"
-        >
-          <LogOut size={22} />
-        </button>
+        <>
+          <button
+            onClick={() => handleAction(item.id, 'checkout')}
+            className="text-red-600 hover:scale-110"
+            title="Checkout pendaki"
+          >
+            <LogOut size={22} />
+          </button>
+          {tombolBatal}
+        </>
       );
     }
 
     // Sudah dikonfirmasi, belum check-in
     if (item.status === 'confirmed') {
       return (
-        <button
-          onClick={() => handleAction(item.id, 'checkin')}
-          className="text-green-600 hover:scale-110"
-          title="Check-in pendaki"
-        >
-          <CheckCircle size={22} />
-        </button>
+        <>
+          <button
+            onClick={() => handleAction(item.id, 'checkin')}
+            className="text-green-600 hover:scale-110"
+            title="Check-in pendaki"
+          >
+            <CheckCircle size={22} />
+          </button>
+          {tombolBatal}
+        </>
       );
     }
 

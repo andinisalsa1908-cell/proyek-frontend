@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ShoppingBag, Sparkles } from "lucide-react";
+import { ShoppingBag, Sparkles, RefreshCw } from "lucide-react";
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
 import { getPeralatanByBasecamp } from "../../../services/user/sewaService";
 import { payBooking } from "../../../services/user/tiketService";
@@ -183,16 +183,30 @@ export default function SewaPeralatan() {
     <UserPrivateLayout>
       <div className="min-h-screen bg-gray-50 pb-16 relative -mx-4 -my-6 px-4 sm:px-6 lg:px-8 pt-6">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-6">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#244275]">Sewa Peralatan</h1>
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-[#f3e03b]/30 text-[#244275] px-2.5 py-1 rounded-full">
-                Opsional
-              </span>
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#244275]">Sewa Peralatan</h1>
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-[#f3e03b]/30 text-[#244275] px-2.5 py-1 rounded-full">
+                  Opsional
+                </span>
+              </div>
+              <p className="text-slate-500 text-sm mt-1">
+                Pilih peralatan (opsional), lalu bayar tiket + sewa sekaligus lewat Midtrans.
+              </p>
             </div>
-            <p className="text-slate-500 text-sm mt-1">
-              Pilih peralatan (opsional), lalu bayar tiket + sewa sekaligus lewat Midtrans.
-            </p>
+
+            {bookingBasecampId && (
+              <button
+                type="button"
+                onClick={loadAlat}
+                disabled={loadingAlat}
+                className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-[#244275] px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm hover:bg-slate-50 disabled:opacity-60 w-fit"
+              >
+                <RefreshCw size={16} className={loadingAlat ? "animate-spin" : ""} />
+                Muat Ulang
+              </button>
+            )}
           </div>
 
           {!bookingContext || !bookingId ? (

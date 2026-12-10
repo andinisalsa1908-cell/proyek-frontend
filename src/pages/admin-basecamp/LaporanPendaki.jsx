@@ -13,6 +13,7 @@ const LaporanPendaki = () => {
   // STATE
   // =========================
   const [laporan, setLaporan] = useState([]);
+  const [summary, setSummary] = useState({});
 
   const [loading, setLoading] = useState(true);
 
@@ -42,6 +43,9 @@ const LaporanPendaki = () => {
       setLaporan(
         res.data.data?.data || res.data.data || []
       );
+
+      // Ringkasan dari backend (total_income, total_bookings, dll).
+      setSummary(res.data.summary || {});
 
     } catch (err) {
 
@@ -145,6 +149,9 @@ const LaporanPendaki = () => {
     }
   };
 
+  const formatRupiah = (value) =>
+    `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
+
   // =========================
   // STATUS COLOR
   // =========================
@@ -244,6 +251,17 @@ const LaporanPendaki = () => {
             </p>
           </div>
         ))}
+
+        {/* TOTAL PENDAPATAN */}
+        <div className="bg-[#24426d] p-6 rounded-[30px] text-center shadow-lg border-4 border-[#b9d1f1] col-span-2 md:col-span-1">
+          <p className="text-white/80 font-bold text-xs mb-2 uppercase tracking-widest">
+            Total Pendapatan
+          </p>
+
+          <p className="text-3xl font-black text-white break-words">
+            {formatRupiah(summary.total_income)}
+          </p>
+        </div>
       </div>
 
       {/* TABLE */}
@@ -315,7 +333,7 @@ const LaporanPendaki = () => {
 
                 {/* TOTAL */}
                 <div className="text-center font-black text-lg text-[#24426d]">
-                  Rp {item.total_harga || 0}
+                  {formatRupiah(item.total_price ?? item.total_harga)}
                 </div>
               </div>
             ))
