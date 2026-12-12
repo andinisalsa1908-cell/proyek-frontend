@@ -4,9 +4,12 @@ import {
   CalendarDays,
   CalendarClock,
   ClipboardList,
+  Download,
+  Loader2,
   MapPin,
   Mountain,
   Navigation,
+  Printer,
   RefreshCcw,
   Ticket,
   Users,
@@ -20,8 +23,18 @@ import {
   getBookingPaymentStatus,
   cancelBooking,
   rescheduleBooking,
+  downloadBookingPdf,
 } from "../../../services/user/tiketService";
 import { getPengajuan } from "../../../services/user/pengajuanService";
+import {
+  buildQrDataUrl,
+  buildReceiptHtml,
+  buildTicketFilename,
+  extractBlobError,
+  getCurrentUser,
+  printHtmlDocument,
+  triggerBlobDownload,
+} from "../../../utils/ticketDocument";
 
 const extractList = (res) =>
   res?.data?.data?.data || res?.data?.data || res?.data || [];
@@ -71,6 +84,9 @@ const canCancel = (status) => String(status || "").toLowerCase() === "pending";
 
 const canReschedule = (status) =>
   String(status || "").toLowerCase() === "pending";
+
+const canDownloadOrPrint = (status) =>
+  ["confirmed", "completed"].includes(String(status || "").toLowerCase());
 
 const toDateInputValue = (value) => {
   if (!value) return "";
@@ -125,6 +141,8 @@ export default function Riwayat() {
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduling, setRescheduling] = useState(false);
+  const [downloadingId, setDownloadingId] = useState(null);
+  const [printingId, setPrintingId] = useState(null);
 
   const [loadingPemesanan, setLoadingPemesanan] = useState(true);
   const [loadingPendaftaran, setLoadingPendaftaran] = useState(true);
@@ -212,6 +230,42 @@ export default function Riwayat() {
       alert(err?.response?.data?.message || "Gagal membatalkan pesanan.");
     } finally {
       setCancelingId(null);
+    }
+  };
+
+  const handleDownloadTicket = async (booking) => {
+    if (!booking?.id) return;
+
+    try {
+      setDownloadingId(booking.id);
+      const res = await downloadBookingPdf(booking.id);
+      triggerBlobDownload(res.data, buildTicketFilename(booking));
+    } catch (err) {
+      console.log("ERROR DOWNLOAD TIKET:", err?.response?.data || err);
+      alert(await extractBlobError(err));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const handlePrintReceipt = async (booking) => {
+    if (!booking?.id) return;
+
+    try {
+      setPrintingId(booking.id);
+      const kode = booking.kode_booking || `BOOK-${booking.id}`;
+      const qrDataUrl = await buildQrDataUrl(kode);
+      const html = buildReceiptHtml({
+        booking,
+        user: getCurrentUser(),
+        qrDataUrl,
+      });
+      await printHtmlDocument(html);
+    } catch (err) {
+      console.log("ERROR CETAK STRUK:", err);
+      alert("Gagal menyiapkan struk untuk dicetak.");
+    } finally {
+      setPrintingId(null);
     }
   };
 
@@ -436,6 +490,37 @@ export default function Riwayat() {
                                   {cancelingId === item.id ? "Membatalkan..." : "Batalkan Pesanan"}
                                 </button>
                               )}
+                            </div>
+                          )}
+
+                          {canDownloadOrPrint(item.status) && (
+                            <div className="flex flex-col sm:items-end gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadTicket(item)}
+                                disabled={downloadingId === item.id}
+                                className="inline-flex items-center justify-center gap-2 bg-[#244275] hover:bg-[#1b3150] disabled:opacity-60 disabled:cursor-not-allowed text-white px-4 py-2 rounded-xl text-sm font-bold transition-all"
+                              >
+                                {downloadingId === item.id ? (
+                                  <Loader2 size={16} className="animate-spin" />
+                                ) : (
+                                  <Download size={16} />
+                                )}
+                                {downloadingId === item.id ? "Mengunduh..." : "Download Tiket"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handlePrintReceipt(item)}
+                                disabled={printingId === item.id}
+                                className="inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-60 disabled:cursor-not-allowed text-[#244275] px-4 py-2 rounded-xl text-sm font-bold transition-all"
+                              >
+                                {printingId === item.id ? (
+                                  <Loader2 size={16} className="animate-spin" />
+                                ) : (
+                                  <Printer size={16} />
+                                )}
+                                {printingId === item.id ? "Menyiapkan..." : "Cetak Struk"}
+                              </button>
                             </div>
                           )}
 
