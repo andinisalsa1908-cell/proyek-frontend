@@ -1,10 +1,17 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Navigation, Pagination } from "swiper/modules";
+import { A11y, Keyboard } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Copy,
+  TicketPercent,
+} from "lucide-react";
 
 import UserLayout from "../../../layouts/UserLayout";
 import CardGunung from "../cardGunung";
@@ -14,11 +21,110 @@ import { getPromos } from "../../../services/user/promoService";
 const extractList = (res) =>
   res?.data?.data?.data || res?.data?.data || res?.data || [];
 
+const PROMO_INTERVAL_MS = 6000;
+
+const formatRupiah = (value) =>
+  `Rp ${Number(value || 0).toLocaleString("id-ID")}`;
+
+const promoDiscountLabel = (promo) => {
+  const nilai = Number(promo?.nilai_potongan || 0);
+  if (!nilai) return "Promo Spesial";
+
+  return String(promo?.jenis_potongan).toLowerCase() === "persen"
+    ? `Diskon ${nilai}%`
+    : `Potongan ${formatRupiah(nilai)}`;
+};
+
+const promoBadge = (promo) => {
+  const nilai = Number(promo?.nilai_potongan || 0);
+  if (!nilai) return "Promo";
+
+  return String(promo?.jenis_potongan).toLowerCase() === "persen"
+    ? `Hemat ${nilai}%`
+    : `Hemat ${formatRupiah(nilai)}`;
+};
+
+const promoTitle = (promo) =>
+  promo?.judul || promo?.title || promo?.nama || promoDiscountLabel(promo);
+
+const promoDescription = (promo) => {
+  const custom = promo?.deskripsi || promo?.description;
+  if (custom) return custom;
+
+  const kuota = Number(promo?.kuota || 0);
+  return kuota > 0
+    ? `Berlaku untuk semua pendakian. Sisa kuota ${kuota} penggunaan.`
+    : "Berlaku untuk semua pendakian selama periode promo masih aktif.";
+};
+
+const promoExpiryLabel = (promo) => {
+  const raw =
+    promo?.berlaku_sampai || promo?.masaBerlaku || promo?.masa_berlaku;
+  if (!raw) return "";
+
+  const end = new Date(raw);
+  if (Number.isNaN(end.getTime())) return String(raw);
+
+  const endOfDay = new Date(
+    end.getFullYear(),
+    end.getMonth(),
+    end.getDate(),
+    23,
+    59,
+    59
+  );
+  const days = Math.ceil((endOfDay.getTime() - Date.now()) / 86400000);
+
+  if (days < 0) return "Sudah berakhir";
+  if (days === 0) return "Berakhir hari ini";
+  if (days === 1) return "Berakhir besok";
+  return `Berakhir ${days} hari lagi`;
+};
+
+const promoCode = (promo) =>
+  promo?.kode_promo || promo?.kode || promo?.code || "";
+
+const copyToClipboard = async (text) => {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // jatuh ke fallback di bawah
+  }
+
+  try {
+    const input = document.createElement("textarea");
+    input.value = text;
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.appendChild(input);
+    input.select();
+    const ok = document.execCommand("copy");
+    input.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+};
+
 export default function Home() {
   const [gunungs, setGunungs] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPromoIndex, setCurrentPromoIndex] = useState(0);
+  const [promoPaused, setPromoPaused] = useState(false);
+  const [copiedCode, setCopiedCode] = useState("");
+  const [gunungIndex, setGunungIndex] = useState(0);
+  const [gunungEdge, setGunungEdge] = useState({
+    beginning: true,
+    end: false,
+  });
+
+  const gunungSwiperRef = useRef(null);
+  const touchStartX = useRef(null);
+  const copiedTimer = useRef(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -52,7 +158,55 @@ export default function Home() {
     fetchData();
   }, []);
 
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) window.clearTimeout(copiedTimer.current);
+    },
+    []
+  );
+
+  useEffect(() => {
+    setCurrentPromoIndex(0);
+  }, [promos.length]);
+
+  useEffect(() => {
+    if (promos.length <= 1 || promoPaused) return undefined;
+
+    const timer = window.setInterval(() => {
+      setCurrentPromoIndex((prev) => (prev + 1) % promos.length);
+    }, PROMO_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [promos.length, promoPaused, currentPromoIndex]);
+
   const gunungPopuler = useMemo(() => gunungs.slice(0, 8), [gunungs]);
+
+  const syncGunungState = (swiper) => {
+    if (!swiper) return;
+
+    setGunungIndex(swiper.realIndex ?? 0);
+    setGunungEdge({
+      beginning: swiper.isBeginning,
+      end: swiper.isEnd,
+    });
+  };
+
+  const handleGunungSwiper = (swiper) => {
+    gunungSwiperRef.current = swiper;
+    syncGunungState(swiper);
+  };
+
+  const prevGunung = () => gunungSwiperRef.current?.slidePrev();
+  const nextGunung = () => gunungSwiperRef.current?.slideNext();
+
+  const gunungLooping = gunungPopuler.length >= 6;
+  const canPrevGunung =
+    gunungPopuler.length > 1 && (gunungLooping || !gunungEdge.beginning);
+  const canNextGunung =
+    gunungPopuler.length > 1 && (gunungLooping || !gunungEdge.end);
+  const gunungProgress = gunungPopuler.length
+    ? ((gunungIndex + 1) / gunungPopuler.length) * 100
+    : 0;
 
   const prevPromo = () => {
     if (promos.length === 0) return;
@@ -64,11 +218,55 @@ export default function Home() {
     setCurrentPromoIndex((prev) => (prev === promos.length - 1 ? 0 : prev + 1));
   };
 
-  const promoAktif = promos[currentPromoIndex] || null;
+  const handlePromoKeyDown = (event) => {
+    if (promos.length <= 1) return;
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      prevPromo();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      nextPromo();
+    }
+  };
+
+  const handlePromoTouchStart = (event) => {
+    touchStartX.current = event.touches?.[0]?.clientX ?? null;
+  };
+
+  const handlePromoTouchEnd = (event) => {
+    if (touchStartX.current === null) return;
+
+    const endX = event.changedTouches?.[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+
+    if (Math.abs(delta) > 40) {
+      if (delta > 0) {
+        prevPromo();
+      } else {
+        nextPromo();
+      }
+    }
+
+    touchStartX.current = null;
+  };
+
+  const handleCopyCode = async (code) => {
+    if (!code) return;
+
+    const ok = await copyToClipboard(code);
+    if (!ok) return;
+
+    setCopiedCode(code);
+    if (copiedTimer.current) window.clearTimeout(copiedTimer.current);
+    copiedTimer.current = window.setTimeout(() => setCopiedCode(""), 1600);
+  };
 
   const promoImage = (promo) => {
-    const raw = promo?.bgImage || promo?.gambar || promo?.image || promo?.banner || promo?.foto;
-    if (!raw) return "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1200&auto=format&fit=crop";
+    const raw =
+      promo?.bgImage || promo?.gambar || promo?.image || promo?.banner || promo?.foto;
+    if (!raw)
+      return "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1200&auto=format&fit=crop";
     if (/^https?:\/\//i.test(raw)) return raw;
     try {
       const origin = new URL(process.env.REACT_APP_API_URL || "").origin;
@@ -77,6 +275,10 @@ export default function Home() {
       return raw;
     }
   };
+
+  const activePromoIndex = promos.length
+    ? Math.min(currentPromoIndex, promos.length - 1)
+    : 0;
 
   return (
     <UserLayout>
@@ -109,146 +311,267 @@ export default function Home() {
       <div className="bg-[#f1f5f9] py-12 px-6">
         <div className="max-w-5xl mx-auto space-y-12">
           {/* BANNER PROMO */}
-          <div className="relative group px-0 md:px-8">
-            {promos.length === 0 ? (
-              <div className="relative rounded-2xl overflow-hidden shadow-md min-h-[240px] md:min-h-[260px] flex items-center">
+          <div>
+            {loading ? (
+              <div className="min-h-[260px] animate-pulse rounded-3xl bg-slate-200/70 md:min-h-[340px]"></div>
+            ) : promos.length === 0 ? (
+              <div className="relative flex min-h-[260px] items-center overflow-hidden rounded-3xl shadow-[0_24px_60px_-28px_rgba(15,23,42,0.6)] md:min-h-[340px]">
                 <div
-                  className="absolute inset-0 bg-cover bg-center scale-105"
+                  className="absolute inset-0 bg-cover bg-center"
                   style={{
                     backgroundImage:
-                      "url(https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1200&auto=format&fit=crop)",
+                      "url(https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop)",
                   }}
                 ></div>
-                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/30"></div>
-                <div className="relative z-10 p-6 md:p-10 text-white max-w-2xl w-full">
-                  <span className="inline-block bg-[#f3e03b] text-[#244275] font-black text-[10px] md:text-xs px-3 py-1 rounded-md uppercase tracking-wider shadow mb-3">
-                    Promo
+                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/10"></div>
+
+                <div className="relative z-10 w-full max-w-2xl p-6 text-white sm:p-9 md:p-12">
+                  <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#f3e03b] px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#244275] shadow-sm">
+                    <TicketPercent size={13} strokeWidth={2.5} /> Promo
                   </span>
-                  <h3 className="text-xl md:text-3xl font-black tracking-tight mb-2 drop-shadow">
+                  <h3 className="text-2xl font-black leading-tight tracking-tight drop-shadow md:text-4xl">
                     Promo Spesial SummitGo
                   </h3>
-                  <p className="text-slate-200 text-xs md:text-sm font-normal leading-relaxed max-w-xl">
-                    Pantau terus halaman ini untuk informasi promo dan penawaran menarik dari SummitGo.
+                  <p className="mt-2 max-w-lg text-xs leading-relaxed text-slate-200 md:text-sm">
+                    Pantau terus halaman ini untuk informasi promo dan
+                    penawaran menarik dari SummitGo.
                   </p>
+                  <Link
+                    to="/gunung"
+                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-[#244275] transition-all hover:-translate-y-0.5 hover:bg-slate-100 md:text-sm"
+                  >
+                    Jelajahi Gunung <ArrowRight size={15} />
+                  </Link>
                 </div>
               </div>
             ) : (
-              <>
-                <button
-                  onClick={prevPromo}
-                  className="absolute left-0 md:left-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white text-slate-700 shadow-md hover:bg-[#244275] hover:text-white flex items-center justify-center font-bold transition-all z-20 border border-slate-200 cursor-pointer"
-                  title="Promo Sebelumnya"
-                >
-                  &#10094;
-                </button>
+              <div
+                className="group relative overflow-hidden rounded-3xl shadow-[0_24px_60px_-28px_rgba(15,23,42,0.6)] outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-[#244275]"
+                onMouseEnter={() => setPromoPaused(true)}
+                onMouseLeave={() => setPromoPaused(false)}
+                onFocus={() => setPromoPaused(true)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setPromoPaused(false);
+                  }
+                }}
+                onKeyDown={handlePromoKeyDown}
+                onTouchStart={handlePromoTouchStart}
+                onTouchEnd={handlePromoTouchEnd}
+                tabIndex={promos.length > 1 ? 0 : -1}
+                role={promos.length > 1 ? "region" : undefined}
+                aria-roledescription={promos.length > 1 ? "carousel" : undefined}
+                aria-label="Promo SummitGo"
+              >
+                <div className="relative min-h-[260px] md:min-h-[340px]">
+                  {promos.map((promo, index) => {
+                    const isActive = index === activePromoIndex;
+                    const code = promoCode(promo);
+                    const expiry = promoExpiryLabel(promo);
 
-                <div className="relative rounded-2xl overflow-hidden shadow-md min-h-[240px] md:min-h-[260px] flex items-center transition-all duration-500">
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition-all duration-700 scale-105"
-                    style={{ backgroundImage: `url(${promoImage(promoAktif)})` }}
-                  ></div>
-
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/65 to-black/30"></div>
-
-                  <div className="relative z-10 p-6 md:p-10 text-white max-w-2xl w-full">
-                    <div className="flex flex-wrap items-center gap-2 mb-2">
-                      {promoAktif?.tag || promoAktif?.tipe ? (
-                        <span className="bg-red-600 text-white font-black text-[10px] md:text-xs px-3 py-1 rounded-md uppercase tracking-wider shadow">
-                          {promoAktif.tag || promoAktif.tipe}
-                        </span>
-                      ) : null}
-                      {promoAktif?.masaBerlaku || promoAktif?.masa_berlaku || promoAktif?.berlaku_sampai ? (
-                        <span className="bg-white/20 backdrop-blur-md text-amber-300 font-semibold text-[10px] md:text-xs px-3 py-1 rounded-md">
-                          {promoAktif.masaBerlaku || promoAktif.masa_berlaku || promoAktif.berlaku_sampai}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <h3 className="text-xl md:text-3xl font-black tracking-tight mb-2 drop-shadow">
-                      {promoAktif?.judul || promoAktif?.title || promoAktif?.nama || "Promo Spesial"}
-                    </h3>
-
-                    <p className="text-slate-200 text-xs md:text-sm mb-4 font-normal leading-relaxed max-w-xl">
-                      {promoAktif?.deskripsi || promoAktif?.description || "Lihat detail promo terbaru dari SummitGo."}
-                    </p>
-
-                    {(promoAktif?.kode || promoAktif?.code || promoAktif?.kode_promo) ? (
-                      <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md border border-white/30 px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold">
-                        <span className="text-slate-300">Kode Promo:</span>
-                        <span className="text-[#f3e03b] tracking-wider">
-                          {promoAktif.kode || promoAktif.code || promoAktif.kode_promo}
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div className="absolute bottom-4 right-6 z-10 hidden md:flex gap-1.5">
-                    {promos.map((item, index) => (
+                    return (
                       <div
-                        key={item.id ?? index}
-                        onClick={() => setCurrentPromoIndex(index)}
-                        className={`h-2 rounded-full cursor-pointer transition-all ${
-                          index === currentPromoIndex ? "w-6 bg-[#f3e03b]" : "w-2 bg-white/50"
+                        key={promo.id ?? index}
+                        className={`absolute inset-0 transition-all duration-700 ease-out ${
+                          isActive
+                            ? "translate-x-0 scale-100 opacity-100"
+                            : "pointer-events-none translate-x-6 scale-[1.03] opacity-0"
                         }`}
-                      />
-                    ))}
-                  </div>
+                        aria-hidden={!isActive}
+                        inert={isActive ? undefined : true}
+                      >
+                        <img
+                          src={promoImage(promo)}
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover"
+                          loading={index === 0 ? "eager" : "lazy"}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/10"></div>
+
+                        <div className="relative z-10 flex h-full min-h-[260px] items-center p-6 sm:p-9 md:min-h-[340px] md:p-12">
+                          <div className="max-w-xl">
+                            <div className="mb-3 flex flex-wrap items-center gap-2">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e03b] px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#244275] shadow-sm">
+                                <TicketPercent size={13} strokeWidth={2.5} />
+                                {promoBadge(promo)}
+                              </span>
+
+                              {expiry ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200 backdrop-blur-md">
+                                  <Clock size={12} /> {expiry}
+                                </span>
+                              ) : null}
+                            </div>
+
+                            <h3 className="text-2xl font-black leading-tight tracking-tight drop-shadow md:text-4xl">
+                              {promoTitle(promo)}
+                            </h3>
+
+                            <p className="mt-2 max-w-lg text-xs leading-relaxed text-slate-200 md:text-sm">
+                              {promoDescription(promo)}
+                            </p>
+
+                            <div className="mt-5 flex flex-wrap items-center gap-3">
+                              {code ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyCode(code)}
+                                  className="inline-flex items-center gap-2 rounded-xl border border-dashed border-white/40 bg-white/10 px-3 py-2 backdrop-blur-md transition-colors hover:border-[#f3e03b] hover:bg-white/15"
+                                  title="Salin kode promo"
+                                >
+                                  <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-300">
+                                    Kode
+                                  </span>
+                                  <span className="font-mono text-sm font-bold tracking-[0.16em] text-[#f3e03b]">
+                                    {code}
+                                  </span>
+                                  {copiedCode === code ? (
+                                    <Check size={14} className="text-emerald-300" />
+                                  ) : (
+                                    <Copy size={14} className="text-slate-300" />
+                                  )}
+                                </button>
+                              ) : null}
+
+                              <Link
+                                to="/gunung"
+                                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-[#244275] transition-all hover:-translate-y-0.5 hover:bg-slate-100 md:text-sm"
+                              >
+                                Klaim Promo <ArrowRight size={15} />
+                              </Link>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                <button
-                  onClick={nextPromo}
-                  className="absolute right-0 md:right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white text-slate-700 shadow-md hover:bg-[#244275] hover:text-white flex items-center justify-center font-bold transition-all z-20 border border-slate-200 cursor-pointer"
-                  title="Promo Selanjutnya"
-                >
-                  &#10095;
-                </button>
+                {promos.length > 1 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={prevPromo}
+                      aria-label="Promo sebelumnya"
+                      className="absolute left-3 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white opacity-0 backdrop-blur-md transition-all hover:bg-white/30 focus-visible:opacity-100 group-hover:opacity-100 md:flex"
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={nextPromo}
+                      aria-label="Promo selanjutnya"
+                      className="absolute right-3 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white opacity-0 backdrop-blur-md transition-all hover:bg-white/30 focus-visible:opacity-100 group-hover:opacity-100 md:flex"
+                    >
+                      <ChevronRight size={20} />
+                    </button>
 
-                <div className="flex md:hidden justify-center gap-1.5 mt-3">
-                  {promos.map((item, index) => (
-                    <div
-                      key={item.id ?? index}
-                      onClick={() => setCurrentPromoIndex(index)}
-                      className={`h-1.5 rounded-full cursor-pointer transition-all ${
-                        index === currentPromoIndex ? "w-6 bg-[#244275]" : "w-1.5 bg-slate-300"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </>
+                    <div className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-1.5 bg-gradient-to-t from-slate-950/80 to-transparent px-5 pb-4 pt-10 md:px-8">
+                      {promos.map((promo, index) => (
+                        <button
+                          key={promo.id ?? index}
+                          type="button"
+                          onClick={() => setCurrentPromoIndex(index)}
+                          aria-label={`Tampilkan promo ${index + 1}`}
+                          aria-current={index === activePromoIndex}
+                          className="h-1 flex-1 overflow-hidden rounded-full bg-white/30 transition-colors hover:bg-white/50"
+                        >
+                          <span
+                            className={`block h-full rounded-full bg-[#f3e03b] ${
+                              index < activePromoIndex
+                                ? "w-full"
+                                : index === activePromoIndex
+                                ? "w-full promo-progress-fill"
+                                : "w-0"
+                            } ${promoPaused ? "promo-progress-paused" : ""}`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+              </div>
             )}
           </div>
 
-          <section className="text-center">
-            <h2 className="text-3xl font-extrabold text-[#244275] mb-2">Gunung Populer</h2>
-            <p className="text-slate-500 text-sm mb-8">
-              Nikmati pengalaman mendaki yang tak tergantikan
-            </p>
+          <section>
+            <div className="mb-7 flex flex-col gap-4 text-left sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-3xl font-extrabold text-[#244275] mb-2">
+                  Gunung Populer
+                </h2>
+                <p className="text-slate-500 text-sm">
+                  Nikmati pengalaman mendaki yang tak tergantikan
+                </p>
+              </div>
+
+              {gunungPopuler.length > 1 ? (
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={prevGunung}
+                    disabled={!canPrevGunung}
+                    aria-label="Gunung sebelumnya"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-[#244275] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#244275] hover:bg-[#244275] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-[#244275]"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextGunung}
+                    disabled={!canNextGunung}
+                    aria-label="Gunung selanjutnya"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-[#244275] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#244275] hover:bg-[#244275] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-[#244275]"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              ) : null}
+            </div>
 
             {loading ? (
               <div className="bg-white rounded-xl p-10 shadow-sm border border-slate-200 text-slate-500">
                 Memuat data gunung...
               </div>
             ) : gunungPopuler.length > 0 ? (
-              <Swiper
-                modules={[Navigation, Pagination]}
-                className="gunung-swiper text-left"
-                spaceBetween={8}
-                slidesPerView={1}
-                breakpoints={{
-                  640: { slidesPerView: 2 },
-                  1024: { slidesPerView: 3 },
-                }}
-                loop={gunungPopuler.length >= 6}
-                navigation
-                pagination={{ clickable: true }}
-                grabCursor
-              >
-                {gunungPopuler.map((gunung) => (
-                  <SwiperSlide key={gunung.id}>
-                    <CardGunung gunung={gunung} />
-                  </SwiperSlide>
-                ))}
-              </Swiper>
+              <>
+                <Swiper
+                  modules={[Keyboard, A11y]}
+                  className="gunung-swiper text-left"
+                  onSwiper={handleGunungSwiper}
+                  onSlideChange={syncGunungState}
+                  spaceBetween={20}
+                  slidesPerView="auto"
+                  speed={600}
+                  loop={gunungLooping}
+                  watchOverflow
+                  grabCursor
+                  keyboard={{ enabled: true }}
+                  a11y={{ enabled: true }}
+                >
+                  {gunungPopuler.map((gunung) => (
+                    <SwiperSlide key={gunung.id} style={{ width: "auto" }}>
+                      <div className="w-[300px] max-w-[82vw] sm:w-[330px]">
+                        <CardGunung gunung={gunung} />
+                      </div>
+                    </SwiperSlide>
+                  ))}
+                </Swiper>
+
+                <div className="mt-6 flex items-center gap-4 px-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className="h-full rounded-full bg-[#244275] transition-[width] duration-500 ease-out"
+                      style={{ width: `${gunungProgress}%` }}
+                    />
+                  </div>
+                  <span className="shrink-0 text-[11px] font-bold tabular-nums tracking-[0.18em] text-slate-500">
+                    {String(gunungIndex + 1).padStart(2, "0")}
+                    <span className="mx-1 text-slate-300">/</span>
+                    {String(gunungPopuler.length).padStart(2, "0")}
+                  </span>
+                </div>
+              </>
             ) : (
               <div className="bg-white rounded-xl p-10 shadow-sm border border-slate-200 text-slate-500">
                 Belum ada data gunung yang tersedia.

@@ -3,60 +3,39 @@
 @tailwind utilities;
 
 /* Carousel Gunung Populer (Swiper) */
-.gunung-swiper {
-  --swiper-navigation-size: 40px;
-  --swiper-navigation-sides-offset: 4px;
-  --swiper-navigation-top-offset: calc(50% - 22px);
+.gunung-swiper.swiper {
+  padding: 4px 2px 0;
 }
 
-.swiper.gunung-swiper {
-  padding-bottom: 40px;
+.gunung-swiper .swiper-slide {
+  height: auto;
 }
 
-.gunung-swiper .swiper-button-prev,
-.gunung-swiper .swiper-button-next {
-  width: 40px;
-  height: 40px;
-  border-radius: 9999px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #334155;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  transition: background-color 0.2s ease, color 0.2s ease;
+.gunung-swiper .swiper-slide > div {
+  height: 100%;
 }
 
-.gunung-swiper .swiper-button-prev:hover,
-.gunung-swiper .swiper-button-next:hover {
-  background-color: #244275;
-  color: #ffffff;
+/* Progress segmen banner promo (durasi disamakan dengan PROMO_INTERVAL_MS) */
+@keyframes promo-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
-.gunung-swiper .swiper-navigation-icon {
-  width: 10px;
-  height: 18px;
+.promo-progress-fill {
+  transform-origin: left center;
+  animation: promo-progress 6s linear forwards;
 }
 
-.gunung-swiper .swiper-pagination.swiper-pagination-bullets {
-  bottom: 12px;
+.promo-progress-paused {
+  animation-play-state: paused;
 }
 
-.gunung-swiper .swiper-pagination-bullet {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background-color: #cbd5e1;
-  opacity: 1;
-  transition: width 0.3s ease, background-color 0.3s ease;
-}
-
-.gunung-swiper .swiper-pagination-bullet-active {
-  width: 24px;
-  background-color: #244275;
-}
-
-@media (max-width: 767px) {
-  .gunung-swiper .swiper-button-prev,
-  .gunung-swiper .swiper-button-next {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .promo-progress-fill {
+    animation-duration: 0.01s;
   }
 }
