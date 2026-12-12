@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { RefreshCw, Search, Sparkles, X } from "lucide-react";
 import UserLayout from "../../../layouts/UserLayout";
 import CardGunung from "../cardGunung";
+import WilayahSelect from "../wilayahSelect";
 import { getGunungs } from "../../../services/user/gunungService";
 import { getRecommendations } from "../../../services/user/recommendationService";
 
@@ -191,23 +192,9 @@ export default function DaftarGunung() {
           </div>
         )}
 
-        <div
-          className={`rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur md:p-5 ${
-            hasActiveFilters ? "mb-4" : "mb-8"
-          }`}
-        >
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.14em] text-slate-500">
-              <SlidersHorizontal size={14} className="text-[#244275]" />
-              Cari &amp; Filter
-            </h2>
-            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold tabular-nums text-slate-600">
-              {loading ? "Memuat..." : `${filteredGunungs.length} gunung`}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-            <div className="relative w-full md:max-w-sm">
+        <div className="mb-8 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur md:p-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative w-full md:flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
@@ -229,82 +216,40 @@ export default function DaftarGunung() {
               ) : null}
             </div>
 
-            <div className="min-w-0 md:flex-1">
-              <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 md:hidden">
-                Wilayah
-              </span>
+            <div className="flex items-center gap-2 md:w-72">
+              <WilayahSelect
+                value={selectedLokasi}
+                options={lokasiStats.options}
+                counts={lokasiStats.counts}
+                total={gunungs.length}
+                onChange={setSelectedLokasi}
+              />
 
-              <div className="relative">
-                <div
-                  role="group"
-                  aria-label="Filter wilayah"
-                  className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 md:mx-0 md:flex-wrap md:justify-end md:overflow-visible md:px-0 md:pb-0"
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  aria-label="Reset semua filter"
+                  title="Reset semua filter"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#244275]"
                 >
-                  {[
-                    { nama: "Semua", count: gunungs.length },
-                    ...lokasiStats.options.map((nama) => ({
-                      nama,
-                      count: lokasiStats.counts.get(nama) || 0,
-                    })),
-                  ].map(({ nama, count }) => {
-                    const isActive = selectedLokasi === nama;
-
-                    return (
-                      <button
-                        key={nama}
-                        type="button"
-                        onClick={() => setSelectedLokasi(nama)}
-                        aria-pressed={isActive}
-                        className={`inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-bold transition-all ${
-                          isActive
-                            ? "bg-[#244275] text-white shadow-sm shadow-[#244275]/30"
-                            : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800"
-                        }`}
-                      >
-                        {nama}
-                        <span
-                          className={`ml-1.5 text-[10px] font-semibold tabular-nums ${
-                            isActive ? "text-white/70" : "text-slate-400"
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent md:hidden"
-                ></div>
-              </div>
+                  <X size={16} />
+                </button>
+              ) : null}
             </div>
           </div>
-        </div>
 
-        {hasActiveFilters ? (
-          <div className="mb-8 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-[#244275]/15 bg-[#244275]/5 px-4 py-2.5 text-xs text-[#244275]">
-            <span className="font-semibold">
-              Menampilkan {filteredGunungs.length} dari {gunungs.length} gunung
-            </span>
-            {selectedLokasi !== "Semua" ? (
-              <span className="text-[#244275]/70">· {selectedLokasi}</span>
-            ) : null}
-            {searchQuery.trim() ? (
-              <span className="max-w-[220px] truncate text-[#244275]/70">
-                · &ldquo;{searchQuery.trim()}&rdquo;
-              </span>
-            ) : null}
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="ml-auto inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 font-bold text-[#244275] shadow-sm transition-colors hover:bg-slate-100"
-            >
-              <X size={12} /> Reset
-            </button>
-          </div>
-        ) : null}
+          {!loading ? (
+            <p className="mt-2.5 px-1 text-[11px] font-medium text-slate-400">
+              Menampilkan{" "}
+              <span className="font-bold text-slate-600">
+                {filteredGunungs.length}
+              </span>{" "}
+              dari {gunungs.length} gunung
+              {selectedLokasi !== "Semua" ? ` · ${selectedLokasi}` : ""}
+            </p>
+          ) : null}
+        </div>
 
         {loading ? (
           <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-slate-200 text-slate-500">
