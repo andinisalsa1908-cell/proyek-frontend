@@ -108,7 +108,7 @@ export default function WilayahSelect({ value, options, counts, total, onChange 
       </button>
 
       {open ? (
-        <div className="absolute right-0 z-30 mt-2 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10 sm:w-72">
+        <div className="absolute right-0 z-40 mt-2 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10 sm:w-72">
           <div className="border-b border-slate-100 p-2">
             <div className="relative">
               <Search
