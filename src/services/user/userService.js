@@ -9,11 +9,13 @@ export const updateProfile = (data) => {
 };
 
 export const uploadFoto = (data) => {
-  return API.patch("/user/profile/foto", data, {
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
-  });
+  const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
+
+  return API.post(
+    "/user/profile/foto",
+    data,
+    isFormData ? { headers: { "Content-Type": undefined } } : undefined
+  );
 };
 
 export const changePassword = (data) => {

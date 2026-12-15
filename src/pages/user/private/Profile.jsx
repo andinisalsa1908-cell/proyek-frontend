@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
 import {
   ArrowLeft,
@@ -55,6 +55,9 @@ const primaryButtonClassName =
 const secondaryButtonClassName =
   "px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition";
 
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
 export default function Profile() {
   const [profile, setProfile] = useState({
     name: "",
@@ -93,6 +96,20 @@ export default function Profile() {
 
   const [modalMessage, setModalMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const avatarObjectUrlRef = useRef(null);
+
+  const clearAvatarPreview = useCallback(() => {
+    if (avatarObjectUrlRef.current) {
+      URL.revokeObjectURL(avatarObjectUrlRef.current);
+      avatarObjectUrlRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearAvatarPreview();
+    };
+  }, [clearAvatarPreview]);
 
   const loadProfile = useCallback(async () => {
     try {
@@ -181,11 +198,25 @@ export default function Profile() {
   const handleAvatarChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setEditForm((prev) => ({ ...prev, avatar: reader.result, avatarFile: file }));
-    };
-    reader.readAsDataURL(file);
+
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      e.target.value = "";
+      setErrorMessage("Format foto harus JPG, PNG, atau WEBP.");
+      return;
+    }
+
+    if (file.size > MAX_AVATAR_SIZE) {
+      e.target.value = "";
+      setErrorMessage("Ukuran foto maksimal 2MB.");
+      return;
+    }
+
+    clearAvatarPreview();
+    const previewUrl = URL.createObjectURL(file);
+    avatarObjectUrlRef.current = previewUrl;
+
+    setErrorMessage("");
+    setEditForm((prev) => ({ ...prev, avatar: previewUrl, avatarFile: file }));
   };
 
   const handleUpdateProfileSubmit = async (e) => {
@@ -213,19 +244,29 @@ export default function Profile() {
         },
       });
 
+      let fotoGagal = false;
+
       if (editForm.avatarFile) {
         const formData = new FormData();
         formData.append("foto", editForm.avatarFile);
-        formData.append("avatar", editForm.avatarFile);
         try {
           await uploadFoto(formData);
         } catch (err) {
           console.log("ERROR UPLOAD FOTO:", err.response?.data || err);
+          fotoGagal = true;
+          setErrorMessage(
+            err.response?.data?.message ||
+              "Data profil tersimpan, tetapi foto gagal diunggah. Silakan coba lagi."
+          );
         }
       }
 
+      clearAvatarPreview();
       await loadProfile();
-      setModalMessage("Profil berhasil diperbarui.");
+
+      if (!fotoGagal) {
+        setModalMessage("Profil berhasil diperbarui.");
+      }
     } catch (err) {
       console.log("ERROR UPDATE PROFILE:", err.response?.data || err);
       setErrorMessage(err.response?.data?.message || "Gagal memperbarui profil.");
@@ -261,6 +302,7 @@ export default function Profile() {
   };
 
   const openMain = () => {
+    clearAvatarPreview();
     setErrorMessage("");
     setCurrentView("main");
   };
@@ -338,9 +380,14 @@ export default function Profile() {
                   <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
                     <Camera className="w-4 h-4" />
                     <span>Ganti foto</span>
-                    <input type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleAvatarChange}
+                      className="hidden"
+                    />
                   </label>
-                  <p className="text-xs text-slate-500 mt-2">JPG, PNG, atau format gambar lain. Maks. 2MB.</p>
+                  <p className="text-xs text-slate-500 mt-2">JPG, PNG, atau WEBP. Maks. 2MB.</p>
                 </div>
               </div>
 
