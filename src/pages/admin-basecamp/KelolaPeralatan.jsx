@@ -151,7 +151,7 @@ const KelolaPeralatan = () => {
       return;
     }
 
-    if (!form.nama.trim()) {
+    if (!isEdit && !form.nama.trim()) {
       alert("Nama peralatan wajib diisi");
       return;
     }
@@ -162,7 +162,9 @@ const KelolaPeralatan = () => {
 
       const formData = new FormData();
 
-      formData.append("nama", form.nama.trim());
+      if (!isEdit || form.nama.trim()) {
+        formData.append("nama", form.nama.trim());
+      }
       formData.append("harga_sewa", Number(form.harga_sewa) || 0);
       formData.append("stok", Number(form.stok) || 0);
       formData.append("deskripsi", form.deskripsi.trim());
@@ -525,7 +527,7 @@ const KelolaPeralatan = () => {
               {/* NAMA */}
               <div className="space-y-2">
                 <label className="font-medium text-gray-700">
-                  Nama Peralatan
+                  Nama Peralatan {isEdit && <span className="text-sm font-normal text-gray-400">(Opsional)</span>}
                 </label>
 
                 <input
@@ -536,7 +538,7 @@ const KelolaPeralatan = () => {
                   }
                   placeholder="Contoh: Tenda 4 Orang"
                   className="w-full p-4 rounded-2xl border outline-none focus:border-[#24426d]"
-                  required
+                  required={!isEdit}
                 />
               </div>
 
