@@ -2,6 +2,7 @@ import API from "../api";
 
 export const login = async (data) => {
   localStorage.removeItem("token");
+  localStorage.removeItem("user");
 
   const res = await API.post("/login", data);
 
@@ -31,6 +32,7 @@ export const logout = async () => {
 
 export const googleLogin = async (data) => {
   localStorage.removeItem("token");
+  localStorage.removeItem("user");
 
   const res = await API.post("/google-login", data);
 

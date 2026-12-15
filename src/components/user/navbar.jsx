@@ -2,9 +2,17 @@ import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { logout } from "../../services/auth/authService";
+import {
+  getAdminDashboardPath,
+  getRole,
+  isAdminRole,
+} from "../../services/auth/authHelper";
 
 const Navbar = ({ onLogout }) => {
   const isLogin = !!localStorage.getItem("token");
+  const role = getRole();
+  const adminDashboardPath = getAdminDashboardPath(role);
+  const isAdmin = isAdminRole(role);
   const location = useLocation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
@@ -33,7 +41,9 @@ const Navbar = ({ onLogout }) => {
     }
   };
 
-  const navLinks = isLogin
+  const navLinks = isAdmin
+    ? [{ to: adminDashboardPath, label: "Dashboard Admin" }]
+    : isLogin
     ? [
         { to: "/", label: "Home" },
         { to: "/gunung", label: "Gunung" },

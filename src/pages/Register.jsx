@@ -3,6 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { Check, ShieldCheck, User } from "lucide-react";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { googleLogin, register } from "../services/auth/authService";
+import {
+  getAdminDashboardPath,
+  getUserRole,
+} from "../services/auth/authHelper";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 import PasswordInput from "../components/common/PasswordInput";
 
@@ -47,16 +51,8 @@ export default function Register() {
   };
 
   const redirectByRole = (user) => {
-    const role = user?.role || user?.roles?.[0]?.name || user?.roles?.[0];
-
-    const roleRoutes = {
-      super_admin: "/super-admin",
-      admin_basecamp: "/admin-basecamp",
-      admin_gunung: "/admin-gunung",
-      user: "/",
-    };
-
-    navigate(roleRoutes[role] || "/", { replace: true });
+    const role = getUserRole(user);
+    navigate(getAdminDashboardPath(role) || "/", { replace: true });
   };
 
   const handleGoogleCredential = async (credential) => {

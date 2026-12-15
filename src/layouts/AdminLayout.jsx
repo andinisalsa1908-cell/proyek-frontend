@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
 import Sidebar from '../components/Sidebar';
+import { logout } from '../services/auth/authService';
 
 const AdminLayout = ({ children, role }) => {
   // State untuk mengontrol munculnya modal
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
-  const handleConfirmLogout = () => {
-    // Arahkan ke halaman login saat klik "Ya"
-    window.location.href = '/login'; 
+  const handleConfirmLogout = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      console.log("ERROR LOGOUT:", err.response?.data || err);
+      localStorage.clear();
+    } finally {
+      // Arahkan ke halaman login saat klik "Ya"
+      window.location.href = '/login';
+    }
   };
 
   return (

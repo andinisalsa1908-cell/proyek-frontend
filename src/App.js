@@ -28,7 +28,12 @@ import Profile from "./pages/user/private/Profile";
 import LacakPendakian from "./pages/user/private/LacakPendakian";
 
 /* INI YANG DIGANTI */
-import ProtectedRoute from "./services/auth/protectedRoute";
+import ProtectedRoute, { UserAreaRoute } from "./services/auth/protectedRoute";
+import {
+  getAdminDashboardPath,
+  getRole,
+  isAdminRole,
+} from "./services/auth/authHelper";
 
 // ================= SUPER ADMIN =================
 import SuperAdminDash from "./pages/super-admin/Dashboard";
@@ -56,6 +61,24 @@ import LaporanAdminGunung from "./pages/admin-gunung/LaporanAdminGunung";
 // ================= TRACKING GPS =================
 import LacakPendaki from "./pages/tracking/LacakPendaki";
 import ChatbotWidget from "./components/chatbot/ChatbotWidget";
+
+const AdminRoute = ({ role, children }) => (
+  <ProtectedRoute role={role}>
+    <AdminLayout role={role.replace(/_/g, "-")}>{children}</AdminLayout>
+  </ProtectedRoute>
+);
+
+const withUserArea = (element) => <UserAreaRoute>{element}</UserAreaRoute>;
+
+function FallbackRedirect() {
+  const role = getRole();
+
+  if (isAdminRole(role)) {
+    return <Navigate to={getAdminDashboardPath(role)} replace />;
+  }
+
+  return <Navigate to="/" replace />;
+}
 
 function PaymentReturnCatcher() {
   const navigate = useNavigate();
@@ -88,10 +111,13 @@ function App() {
       <PaymentReturnCatcher />
       <Routes>
         {/* USER PUBLIC */}
-        <Route path="/" element={<Home />} />
-        <Route path="/gunung" element={<DaftarGunung />} />
-        <Route path="/gunung/:id" element={<DetailGunung />} />
-        <Route path="/gunung/:id/basecamp/:basecampId" element={<DetailBasecamp />} />
+        <Route path="/" element={withUserArea(<Home />)} />
+        <Route path="/gunung" element={withUserArea(<DaftarGunung />)} />
+        <Route path="/gunung/:id" element={withUserArea(<DetailGunung />)} />
+        <Route
+          path="/gunung/:id/basecamp/:basecampId"
+          element={withUserArea(<DetailBasecamp />)}
+        />
         <Route
           path="/gunung/:id/basecamp/:basecampId/booking"
           element={
@@ -100,11 +126,14 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/artikel" element={<Artikel />} />
-        <Route path="/artikel/:id" element={<DetailArtikel />} />
+        <Route path="/artikel" element={withUserArea(<Artikel />)} />
+        <Route path="/artikel/:id" element={withUserArea(<DetailArtikel />)} />
 
         {/* USER AUTH */}
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route
+          path="/forgot-password"
+          element={withUserArea(<ForgotPassword />)}
+        />
 
         {/* USER PRIVATE */}
         <Route path="/pesan-tiket" element={<Navigate to="/gunung" replace />} />
@@ -176,36 +205,36 @@ function App() {
         />
 
         {/* ADMIN LOGIN */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={withUserArea(<Login />)} />
+        <Route path="/register" element={withUserArea(<Register />)} />
 
         {/* SUPER ADMIN */}
-        <Route path="/super-admin" element={<AdminLayout role="super-admin"><SuperAdminDash /></AdminLayout>} />
-        <Route path="/super-admin/kelola-akun" element={<AdminLayout role="super-admin"><KelolaAkun /></AdminLayout>} />
-        <Route path="/super-admin/gunung" element={<AdminLayout role="super-admin"><Gunung /></AdminLayout>} />
-        <Route path="/super-admin/promo" element={<AdminLayout role="super-admin"><Promo /></AdminLayout>} />
-        <Route path="/super-admin/permintaan" element={<AdminLayout role="super-admin"><Permintaan /></AdminLayout>} />
-        <Route path="/super-admin/activity" element={<AdminLayout role="super-admin"><Activity /></AdminLayout>} />
+        <Route path="/super-admin" element={<AdminRoute role="super_admin"><SuperAdminDash /></AdminRoute>} />
+        <Route path="/super-admin/kelola-akun" element={<AdminRoute role="super_admin"><KelolaAkun /></AdminRoute>} />
+        <Route path="/super-admin/gunung" element={<AdminRoute role="super_admin"><Gunung /></AdminRoute>} />
+        <Route path="/super-admin/promo" element={<AdminRoute role="super_admin"><Promo /></AdminRoute>} />
+        <Route path="/super-admin/permintaan" element={<AdminRoute role="super_admin"><Permintaan /></AdminRoute>} />
+        <Route path="/super-admin/activity" element={<AdminRoute role="super_admin"><Activity /></AdminRoute>} />
 
         {/* ADMIN BASECAMP */}
-        <Route path="/admin-basecamp" element={<AdminLayout role="admin-basecamp"><AdminBasecampDash /></AdminLayout>} />
-        <Route path="/admin-basecamp/pendaki" element={<AdminLayout role="admin-basecamp"><KelolaPendaki /></AdminLayout>} />
-        <Route path="/admin-basecamp/peralatan" element={<AdminLayout role="admin-basecamp"><KelolaPeralatan /></AdminLayout>} />
-        <Route path="/admin-basecamp/validasi" element={<AdminLayout role="admin-basecamp"><ValidasiTiket /></AdminLayout>} />
-        <Route path="/admin-basecamp/laporan" element={<AdminLayout role="admin-basecamp"><LaporanPendaki /></AdminLayout>} />
-        <Route path="/admin-basecamp/kuota" element={<AdminLayout role="admin-basecamp"><PengaturanKuotaJalur /></AdminLayout>} />
-        <Route path="/admin-basecamp/tracking" element={<AdminLayout role="admin-basecamp"><LacakPendaki /></AdminLayout>} />
+        <Route path="/admin-basecamp" element={<AdminRoute role="admin_basecamp"><AdminBasecampDash /></AdminRoute>} />
+        <Route path="/admin-basecamp/pendaki" element={<AdminRoute role="admin_basecamp"><KelolaPendaki /></AdminRoute>} />
+        <Route path="/admin-basecamp/peralatan" element={<AdminRoute role="admin_basecamp"><KelolaPeralatan /></AdminRoute>} />
+        <Route path="/admin-basecamp/validasi" element={<AdminRoute role="admin_basecamp"><ValidasiTiket /></AdminRoute>} />
+        <Route path="/admin-basecamp/laporan" element={<AdminRoute role="admin_basecamp"><LaporanPendaki /></AdminRoute>} />
+        <Route path="/admin-basecamp/kuota" element={<AdminRoute role="admin_basecamp"><PengaturanKuotaJalur /></AdminRoute>} />
+        <Route path="/admin-basecamp/tracking" element={<AdminRoute role="admin_basecamp"><LacakPendaki /></AdminRoute>} />
 
         {/* ADMIN GUNUNG */}
-        <Route path="/admin-gunung" element={<AdminLayout role="admin-gunung"><AdminGunungDash /></AdminLayout>} />
-        <Route path="/admin-gunung/gunung" element={<AdminLayout role="admin-gunung"><KelolaDataGunung /></AdminLayout>} />
-        <Route path="/admin-gunung/kelola-basecamp" element={<AdminLayout role="admin-gunung"><KelolaBasecampGunung /></AdminLayout>} />
-        <Route path="/admin-gunung/pengajuan" element={<AdminLayout role="admin-gunung"><PengajuanAdminBasecamp /></AdminLayout>} />
-        <Route path="/admin-gunung/laporan" element={<AdminLayout role="admin-gunung"><LaporanAdminGunung /></AdminLayout>} />
-        <Route path="/admin-gunung/tracking" element={<AdminLayout role="admin-gunung"><LacakPendaki /></AdminLayout>} />
+        <Route path="/admin-gunung" element={<AdminRoute role="admin_gunung"><AdminGunungDash /></AdminRoute>} />
+        <Route path="/admin-gunung/gunung" element={<AdminRoute role="admin_gunung"><KelolaDataGunung /></AdminRoute>} />
+        <Route path="/admin-gunung/kelola-basecamp" element={<AdminRoute role="admin_gunung"><KelolaBasecampGunung /></AdminRoute>} />
+        <Route path="/admin-gunung/pengajuan" element={<AdminRoute role="admin_gunung"><PengajuanAdminBasecamp /></AdminRoute>} />
+        <Route path="/admin-gunung/laporan" element={<AdminRoute role="admin_gunung"><LaporanAdminGunung /></AdminRoute>} />
+        <Route path="/admin-gunung/tracking" element={<AdminRoute role="admin_gunung"><LacakPendaki /></AdminRoute>} />
 
         {/* fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<FallbackRedirect />} />
       </Routes>
       <ChatbotWidget />
     </Router>

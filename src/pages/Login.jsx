@@ -2,6 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { googleLogin, login } from "../services/auth/authService";
+import {
+  getAdminDashboardPath,
+  getUserRole,
+} from "../services/auth/authHelper";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 import PasswordInput from "../components/common/PasswordInput";
 
@@ -77,24 +81,20 @@ const Login = () => {
   }, [searchParams, safeRedirect]);
 
   const redirectByRole = (user) => {
-    let role = user?.role;
-    if (!role && user?.roles?.length > 0) {
-      role = user.roles[0].name || user.roles[0];
-    }
+    const role = getUserRole(user);
+    const adminPath = getAdminDashboardPath(role);
 
-    const roleRoutes = {
-      super_admin: "/super-admin",
-      admin_basecamp: "/admin-basecamp",
-      admin_gunung: "/admin-gunung",
-      user: safeRedirect || "/",
-    };
+    if (adminPath) {
+      navigate(adminPath, { replace: true });
+      return;
+    }
 
     if (!role) {
       navigate(safeRedirect || "/", { replace: true });
       return;
     }
 
-    navigate(roleRoutes[role] || "/", { replace: true });
+    navigate(safeRedirect || "/", { replace: true });
   };
 
   const handleLogin = async (e) => {
@@ -114,10 +114,7 @@ const Login = () => {
       });
       const user = res.user || res;
 
-      let role = user?.role;
-      if (!role && user?.roles?.length > 0) {
-        role = user.roles[0].name || user.roles[0];
-      }
+      const role = getUserRole(user);
 
       if (!role) {
         alert("Role tidak ditemukan!");
