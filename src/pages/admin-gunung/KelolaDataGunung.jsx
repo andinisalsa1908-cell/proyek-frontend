@@ -14,6 +14,15 @@ import {
 } from "../../services/admin-gunung/adminGunungService";
 import { storageUrl } from "../../services/media";
 
+const isGunungAktif = (status) =>
+  status === true || status === 1 || status === '1';
+
+const labelTingkatKesulitan = {
+  mudah: 'Mudah',
+  sedang: 'Sedang',
+  sulit: 'Sulit',
+};
+
 const KelolaDataGunung = () => {
 
   const [daftarGunung, setDaftarGunung] = useState([]);
@@ -82,7 +91,7 @@ const KelolaDataGunung = () => {
       formData.append('ketinggian', currentGunung.ketinggian || '');
       formData.append('tingkat_kesulitan', currentGunung.tingkat_kesulitan || '');
       formData.append('deskripsi', currentGunung.deskripsi || '');
-      formData.append('status', currentGunung.status ? 1 : 0);
+      formData.append('status', currentGunung.status ? '1' : '0');
 
       if (
         currentGunung.foto_utama &&
@@ -187,6 +196,8 @@ const KelolaDataGunung = () => {
 
     setCurrentGunung({
       ...gunung,
+      tingkat_kesulitan: gunung.tingkat_kesulitan || '',
+      status: isGunungAktif(gunung.status),
       foto_utama: gunung.foto_utama || null,
     });
 
@@ -234,7 +245,7 @@ const KelolaDataGunung = () => {
       <div className="bg-white rounded-3xl shadow-lg overflow-hidden border border-gray-100">
 
         {/* HEADER TABLE */}
-        <div className="grid grid-cols-7 bg-[#b9d1f1] px-6 py-4 font-bold text-[#24426d]">
+        <div className="grid grid-cols-8 bg-[#b9d1f1] px-6 py-4 font-bold text-[#24426d]">
 
           <div className="text-center">Foto</div>
 
@@ -243,6 +254,8 @@ const KelolaDataGunung = () => {
           <div className="text-center">Lokasi</div>
 
           <div className="text-center">Ketinggian</div>
+
+          <div className="text-center">Tingkat Kesulitan</div>
 
           <div className="text-center">Deskripsi</div>
 
@@ -261,7 +274,7 @@ const KelolaDataGunung = () => {
 
               <div
                 key={gunung.id}
-                className="grid grid-cols-7 px-6 py-5 items-center"
+                className="grid grid-cols-8 px-6 py-5 items-center"
               >
 
                 {/* FOTO */}
@@ -294,6 +307,14 @@ const KelolaDataGunung = () => {
                   {gunung.ketinggian} mdpl
                 </div>
 
+                {/* TINGKAT KESULITAN */}
+                <div className="text-center">
+                  {gunung.tingkat_kesulitan
+                    ? labelTingkatKesulitan[gunung.tingkat_kesulitan] ||
+                      gunung.tingkat_kesulitan
+                    : '-'}
+                </div>
+
                 {/* DESKRIPSI */}
                 <div className="text-center px-2 truncate">
                   {gunung.deskripsi}
@@ -303,12 +324,12 @@ const KelolaDataGunung = () => {
                 <div className="text-center">
 
                   <span className={`px-4 py-1 rounded-full text-xs font-bold ${
-                    gunung.status
+                    isGunungAktif(gunung.status)
                       ? 'bg-green-100 text-green-700'
                       : 'bg-red-100 text-red-700'
                   }`}>
 
-                    {gunung.status
+                    {isGunungAktif(gunung.status)
                       ? 'Aktif'
                       : 'Nonaktif'}
 
@@ -454,6 +475,27 @@ const KelolaDataGunung = () => {
                 }
                 className="border p-3 rounded-xl md:col-span-2"
               />
+
+              {/* STATUS */}
+              <div className="md:col-span-2 space-y-2">
+                <label className="block font-medium text-gray-700">
+                  Status
+                </label>
+
+                <select
+                  value={currentGunung.status ? '1' : '0'}
+                  onChange={(e) =>
+                    setCurrentGunung({
+                      ...currentGunung,
+                      status: e.target.value === '1'
+                    })
+                  }
+                  className="border p-3 rounded-xl w-full"
+                >
+                  <option value="1">Aktif</option>
+                  <option value="0">Nonaktif</option>
+                </select>
+              </div>
 
               {/* FOTO */}
               <div className="md:col-span-2">
