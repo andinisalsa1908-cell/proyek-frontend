@@ -138,6 +138,7 @@ export default function Riwayat() {
   const [pendaftaran, setPendaftaran] = useState([]);
   const [payingId, setPayingId] = useState(null);
   const [cancelingId, setCancelingId] = useState(null);
+  const [promoCodes, setPromoCodes] = useState({});
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduling, setRescheduling] = useState(false);
@@ -202,7 +203,9 @@ export default function Riwayat() {
   const handlePayNow = async (bookingId) => {
     try {
       setPayingId(bookingId);
-      const res = await payBooking(bookingId, {});
+      const kode = String(promoCodes[bookingId] || "").trim().toUpperCase();
+      const payload = kode ? { kode_promo: kode } : {};
+      const res = await payBooking(bookingId, payload);
       const redirectUrl = res?.data?.redirect_url;
       if (redirectUrl) {
         window.location.href = redirectUrl;
@@ -447,6 +450,11 @@ export default function Riwayat() {
                           <p className="text-sm text-slate-500">
                             Total: <span className="font-bold text-[#244275]">Rp {Number(item.total_price || 0).toLocaleString("id-ID")}</span>
                           </p>
+                          {Number(item.diskon || 0) > 0 && (
+                            <p className="text-xs text-green-700">
+                              Promo {item.kode_promo || item.promo?.kode_promo || ""}: -Rp {Number(item.diskon || 0).toLocaleString("id-ID")}
+                            </p>
+                          )}
                           {Array.isArray(item.detail_sewa) && item.detail_sewa.length > 0 && (
                             <p className="text-xs text-slate-400">
                               Sewa alat: {item.detail_sewa.map(d => `${d.peralatan?.nama_alat || "Alat"} x${d.jumlah}`).join(", ")}
@@ -459,13 +467,27 @@ export default function Riwayat() {
                           <p className="text-xs uppercase tracking-widest text-slate-400">Kode Booking</p>
                           <p className="font-extrabold tracking-widest text-[#244275] break-all">{item.kode_booking || "-"}</p>
                           {item.status === "pending" && (
-                            <button
-                              onClick={() => handlePayNow(item.id)}
-                              disabled={payingId === item.id}
-                              className="mt-2 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white px-4 py-2 rounded-xl text-sm font-bold"
-                            >
-                              {payingId === item.id ? "Memproses..." : "Bayar Sekarang"}
-                            </button>
+                            <div className="mt-2 space-y-2 sm:max-w-xs sm:ml-auto">
+                              <input
+                                type="text"
+                                value={promoCodes[item.id] ?? item.kode_promo ?? ""}
+                                onChange={(e) =>
+                                  setPromoCodes((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value.toUpperCase(),
+                                  }))
+                                }
+                                placeholder="Kode promo (opsional)"
+                                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#244275]/20"
+                              />
+                              <button
+                                onClick={() => handlePayNow(item.id)}
+                                disabled={payingId === item.id}
+                                className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white px-4 py-2 rounded-xl text-sm font-bold"
+                              >
+                                {payingId === item.id ? "Memproses..." : "Bayar Sekarang"}
+                              </button>
+                            </div>
                           )}
 
                           {(canReschedule(item.status) || canCancel(item.status)) && (

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ShoppingBag, Sparkles, RefreshCw } from "lucide-react";
+import { ShoppingBag, Sparkles, RefreshCw, Tag } from "lucide-react";
 import UserPrivateLayout from "../../../layouts/UserPrivateLayout";
 import { getPeralatanByBasecamp } from "../../../services/user/sewaService";
 import { payBooking } from "../../../services/user/tiketService";
+import { validatePromo } from "../../../services/user/promoService";
 import {
   getRecommendations,
   logRecommendationEvent,
@@ -39,6 +40,10 @@ export default function SewaPeralatan() {
   const [paymentError, setPaymentError] = useState("");
   const [recommended, setRecommended] = useState([]);
   const [loadingRecommended, setLoadingRecommended] = useState(false);
+  const [kodePromo, setKodePromo] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoChecking, setPromoChecking] = useState(false);
+  const [promoError, setPromoError] = useState("");
 
   const loadAlat = useCallback(async () => {
     if (!bookingBasecampId) {
@@ -131,7 +136,17 @@ export default function SewaPeralatan() {
     () => selectedItems.reduce((acc, item) => acc + item.subtotal, 0),
     [selectedItems]
   );
-  const grandTotal = totalTiket + totalSewa;
+  const subtotalPembayaran = totalTiket + totalSewa;
+  const diskonPromo = useMemo(() => {
+    if (!appliedPromo) return 0;
+    const nilai = Math.max(0, Number(appliedPromo.nilai_potongan || 0));
+    const jenis = String(appliedPromo.jenis_potongan || "").toLowerCase();
+    const raw = jenis === "persen"
+      ? Math.floor(subtotalPembayaran * Math.min(nilai, 100) / 100)
+      : nilai;
+    return Math.min(Math.max(0, raw), subtotalPembayaran);
+  }, [appliedPromo, subtotalPembayaran]);
+  const grandTotal = Math.max(0, subtotalPembayaran - diskonPromo);
 
   const handleUbahJumlah = (alat, delta) => {
     const maxQty = getMaxQty(alat);
@@ -153,6 +168,37 @@ export default function SewaPeralatan() {
     });
   };
 
+  const handleApplyPromo = async () => {
+    const kode = kodePromo.trim().toUpperCase();
+    if (!kode) {
+      setAppliedPromo(null);
+      setPromoError("Masukkan kode promo terlebih dahulu.");
+      return;
+    }
+
+    try {
+      setPromoChecking(true);
+      setPromoError("");
+      const res = await validatePromo({ kode_promo: kode, subtotal: subtotalPembayaran });
+      const promo = res?.data?.data?.promo;
+      if (!promo) throw new Error("Promo tidak valid.");
+      setAppliedPromo(promo);
+      setKodePromo(promo.kode_promo || kode);
+    } catch (err) {
+      console.log("ERROR VALIDATE PROMO:", err.response?.data || err);
+      setAppliedPromo(null);
+      setPromoError(err.response?.data?.message || "Kode promo tidak valid.");
+    } finally {
+      setPromoChecking(false);
+    }
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoError("");
+    setKodePromo("");
+  };
+
   const handleCheckout = async () => {
     if (!bookingId) {
       setPaymentError("Data booking tidak ditemukan. Silakan mulai dari pemesanan tiket.");
@@ -164,6 +210,9 @@ export default function SewaPeralatan() {
       const payload = selectedItems.length > 0
         ? { items: selectedItems.map((i) => ({ peralatan_id: i.id, jumlah: i.jumlah })) }
         : {};
+      if (appliedPromo?.kode_promo) {
+        payload.kode_promo = appliedPromo.kode_promo;
+      }
       const res = await payBooking(bookingId, payload);
       const redirectUrl = res?.data?.redirect_url || res?.data?.data?.redirect_url;
       if (redirectUrl) {
@@ -241,7 +290,58 @@ export default function SewaPeralatan() {
                     <div className="mt-2 text-sm text-slate-600 space-y-1">
                       <p>Total tiket: <span className="font-bold text-[#244275]">Rp {totalTiket.toLocaleString("id-ID")}</span></p>
                       <p>Total sewa alat: <span className="font-bold text-[#244275]">Rp {totalSewa.toLocaleString("id-ID")}</span></p>
+                      {appliedPromo && diskonPromo > 0 && (
+                        <p className="text-green-700">
+                          Potongan promo ({appliedPromo.kode_promo}):{" "}
+                          <span className="font-bold">- Rp {diskonPromo.toLocaleString("id-ID")}</span>
+                        </p>
+                      )}
                       <p className="text-base mt-2">Grand total: <span className="font-extrabold text-[#244275]">Rp {grandTotal.toLocaleString("id-ID")}</span></p>
+                    </div>
+
+                    <div className="mt-4 max-w-md">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Kode Promo
+                      </label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Tag size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                          <input
+                            type="text"
+                            value={kodePromo}
+                            onChange={(e) => {
+                              setKodePromo(e.target.value.toUpperCase());
+                              setPromoError("");
+                            }}
+                            placeholder="Masukkan kode promo"
+                            className="w-full border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#244275]/20"
+                          />
+                        </div>
+                        {appliedPromo ? (
+                          <button
+                            type="button"
+                            onClick={handleRemovePromo}
+                            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                          >
+                            Hapus
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleApplyPromo}
+                            disabled={promoChecking}
+                            className="px-4 py-2.5 rounded-xl bg-[#244275] text-white text-sm font-semibold disabled:opacity-60"
+                          >
+                            {promoChecking ? "Mengecek..." : "Terapkan"}
+                          </button>
+                        )}
+                      </div>
+                      {appliedPromo && (
+                        <p className="mt-2 text-xs text-green-700">
+                          Promo {appliedPromo.kode_promo} berhasil diterapkan.
+                        </p>
+                      )}
+                      {promoError && <p className="mt-2 text-xs text-red-600">{promoError}</p>}
                     </div>
                     {selectedItems.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2">

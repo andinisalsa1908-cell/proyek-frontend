@@ -158,6 +158,8 @@ export const buildReceiptHtml = ({ booking, user, qrDataUrl }) => {
   const status = String(booking?.status || "").toLowerCase();
   const isCompleted = status === "completed";
   const total = Number(booking?.total_price || 0);
+  const diskon = Number(booking?.diskon || 0);
+  const kodePromo = booking?.kode_promo || booking?.promo?.kode_promo || "";
   const jumlahPendaki = Number(booking?.jumlah_pendaki || 0);
   const tanggal =
     booking?.tanggal_naik || booking?.tanggal || booking?.created_at || "";
@@ -283,6 +285,11 @@ export const buildReceiptHtml = ({ booking, user, qrDataUrl }) => {
 
     <div class="divider"></div>
     <table>
+      ${
+        diskon > 0
+          ? `<tr><td class="label">Potongan Promo${kodePromo ? ` (${escapeHtml(kodePromo)})` : ""}</td><td class="value" style="color:#0a7a3d;">- ${escapeHtml(formatRupiah(diskon))}</td></tr>`
+          : ""
+      }
       <tr class="total"><td>TOTAL</td><td class="right">${escapeHtml(formatRupiah(total))}</td></tr>
     </table>
     <div class="divider"></div>
