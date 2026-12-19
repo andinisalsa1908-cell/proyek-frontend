@@ -5,7 +5,8 @@ import {
   Pencil,
   Trash2,
   X,
-  BadgePercent
+  BadgePercent,
+  ImagePlus
 } from 'lucide-react';
 
 import {
@@ -14,6 +15,7 @@ import {
   updatePromo,
   deletePromo
 } from '../../services/super-admin/superAdminService';
+import { storageUrl } from '../../services/media';
 
 const emptyForm = {
   kode_promo: '',
@@ -22,7 +24,13 @@ const emptyForm = {
   kuota: '',
   berlaku_sampai: '',
   status_aktif: true,
+  judul: '',
+  deskripsi: '',
+  gambar: null,
 };
+
+const MAX_IMAGE_SIZE = 4 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const formatRupiah = (value) =>
   `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
@@ -47,7 +55,25 @@ const Promo = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [previewUrl, setPreviewUrl] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // =========================
+  // PREVIEW GAMBAR
+  // =========================
+  useEffect(() => {
+    if (form.gambar instanceof File) {
+      const url = URL.createObjectURL(form.gambar);
+      setPreviewUrl(url);
+      return () => URL.revokeObjectURL(url);
+    }
+
+    if (typeof form.gambar === 'string' && form.gambar) {
+      setPreviewUrl(storageUrl(form.gambar));
+    } else {
+      setPreviewUrl('');
+    }
+  }, [form.gambar]);
 
   // =========================
   // FETCH PROMO
@@ -98,6 +124,9 @@ const Promo = () => {
       kuota: promo.kuota ?? '',
       berlaku_sampai: tanggal ? String(tanggal).slice(0, 10) : '',
       status_aktif: Boolean(promo.status_aktif ?? true),
+      judul: promo.judul || '',
+      deskripsi: promo.deskripsi || '',
+      gambar: promo.gambar || null,
     });
     setIsModalOpen(true);
   };
@@ -109,7 +138,15 @@ const Promo = () => {
   };
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value, type, checked, files } = e.target;
+
+    if (type === 'file') {
+      setForm((prev) => ({
+        ...prev,
+        [name]: files?.[0] || null,
+      }));
+      return;
+    }
 
     setForm((prev) => ({
       ...prev,
@@ -126,6 +163,7 @@ const Promo = () => {
     const kode = form.kode_promo.trim().toUpperCase();
     const nilai = Number(form.nilai_potongan);
     const kuota = Number(form.kuota);
+    const gambarFile = form.gambar instanceof File ? form.gambar : null;
     const errors = [];
 
     if (!kode) errors.push('Kode promo wajib diisi');
@@ -144,6 +182,14 @@ const Promo = () => {
     if (!form.berlaku_sampai) {
       errors.push('Tanggal berlaku sampai wajib diisi');
     }
+    if (gambarFile) {
+      if (!ALLOWED_IMAGE_TYPES.includes(gambarFile.type)) {
+        errors.push('Format gambar harus JPG, PNG, atau WEBP');
+      }
+      if (gambarFile.size > MAX_IMAGE_SIZE) {
+        errors.push('Ukuran gambar maksimal 4 MB');
+      }
+    }
 
     if (errors.length > 0) {
       alert(errors.join('\n'));
@@ -154,14 +200,24 @@ const Promo = () => {
 
       setSaving(true);
 
-      const payload = {
-        kode_promo: kode,
-        jenis_potongan: form.jenis_potongan,
-        nilai_potongan: Math.round(nilai),
-        kuota: Math.round(kuota),
-        berlaku_sampai: form.berlaku_sampai,
-        status_aktif: form.status_aktif,
-      };
+      const payload = new FormData();
+
+      if (editingId) {
+        payload.append('_method', 'PUT');
+      }
+
+      payload.append('kode_promo', kode);
+      payload.append('jenis_potongan', form.jenis_potongan);
+      payload.append('nilai_potongan', String(Math.round(nilai)));
+      payload.append('kuota', String(Math.round(kuota)));
+      payload.append('berlaku_sampai', form.berlaku_sampai);
+      payload.append('status_aktif', form.status_aktif ? '1' : '0');
+      payload.append('judul', form.judul.trim());
+      payload.append('deskripsi', form.deskripsi.trim());
+
+      if (gambarFile) {
+        payload.append('gambar', gambarFile);
+      }
 
       if (editingId) {
         await updatePromo(editingId, payload);
@@ -232,7 +288,8 @@ const Promo = () => {
 
     return (
       item.kode_promo?.toLowerCase().includes(keyword) ||
-      item.jenis_potongan?.toLowerCase().includes(keyword)
+      item.jenis_potongan?.toLowerCase().includes(keyword) ||
+      item.judul?.toLowerCase().includes(keyword)
     );
   });
 
@@ -288,7 +345,7 @@ const Promo = () => {
 
           <input
             type="text"
-            placeholder="Cari kode promo..."
+            placeholder="Cari kode atau judul promo..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-12 pr-4 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
@@ -299,9 +356,9 @@ const Promo = () => {
       </div>
 
       {/* TABLE HEADER */}
-      <div className="grid grid-cols-6 bg-[#b9d1f1] p-4 rounded-full mb-6 shadow-sm">
+      <div className="grid grid-cols-7 bg-[#b9d1f1] p-4 rounded-full mb-6 shadow-sm">
 
-        {['Kode', 'Potongan', 'Kuota', 'Berlaku Sampai', 'Status', 'Aksi'].map((head) => (
+        {['Banner', 'Kode', 'Potongan', 'Kuota', 'Berlaku Sampai', 'Status', 'Aksi'].map((head) => (
 
           <div
             key={head}
@@ -329,14 +386,34 @@ const Promo = () => {
 
             <div
               key={item.id}
-              className="grid grid-cols-6 bg-white border-4 border-[#b9d1f1] p-4 rounded-full items-center shadow-sm"
+              className="grid grid-cols-7 bg-white border-4 border-[#b9d1f1] p-4 rounded-full items-center shadow-sm"
             >
 
-              {/* KODE */}
+              {/* BANNER */}
               <div className="flex justify-center">
+                {item.gambar ? (
+                  <img
+                    src={storageUrl(item.gambar)}
+                    alt={item.judul || item.kode_promo || 'Banner promo'}
+                    className="w-20 h-12 object-cover rounded-xl border border-[#b9d1f1]"
+                  />
+                ) : (
+                  <div className="w-20 h-12 rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-gray-300">
+                    <ImagePlus size={18} />
+                  </div>
+                )}
+              </div>
+
+              {/* KODE */}
+              <div className="flex flex-col items-center gap-1">
                 <span className="bg-[#24426d]/10 text-[#24426d] font-bold text-sm px-4 py-1 rounded-full tracking-wider">
                   {item.kode_promo || '-'}
                 </span>
+                {item.judul ? (
+                  <span className="text-[11px] text-gray-500 text-center line-clamp-1">
+                    {item.judul}
+                  </span>
+                ) : null}
               </div>
 
               {/* POTONGAN */}
@@ -475,6 +552,78 @@ const Promo = () => {
                   </select>
                 </div>
 
+              </div>
+
+              {/* JUDUL */}
+              <div>
+                <label className="block text-sm font-bold text-[#24426d] mb-2">
+                  Judul Promo <span className="font-normal text-gray-400">(opsional)</span>
+                </label>
+
+                <input
+                  type="text"
+                  name="judul"
+                  value={form.judul}
+                  onChange={handleChange}
+                  maxLength={255}
+                  placeholder="Diskon Pendakian Akhir Tahun"
+                  className="w-full px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
+                />
+              </div>
+
+              {/* DESKRIPSI */}
+              <div>
+                <label className="block text-sm font-bold text-[#24426d] mb-2">
+                  Deskripsi Promo <span className="font-normal text-gray-400">(opsional)</span>
+                </label>
+
+                <textarea
+                  name="deskripsi"
+                  value={form.deskripsi}
+                  onChange={handleChange}
+                  rows={3}
+                  placeholder="Jelaskan detail promo yang sedang berlangsung..."
+                  className="w-full px-5 py-3 rounded-3xl border border-gray-200 outline-none focus:border-[#24426d] resize-none"
+                />
+              </div>
+
+              {/* GAMBAR */}
+              <div>
+                <label className="block text-sm font-bold text-[#24426d] mb-2">
+                  Banner / Gambar Promo <span className="font-normal text-gray-400">(opsional)</span>
+                </label>
+
+                <label className="flex items-center justify-center gap-3 w-full px-5 py-4 rounded-3xl border-2 border-dashed border-[#b9d1f1] bg-blue-50/40 cursor-pointer hover:border-[#24426d] transition-colors">
+                  <ImagePlus size={20} className="text-[#24426d]" />
+                  <span className="text-sm font-semibold text-[#24426d]">
+                    {form.gambar instanceof File
+                      ? form.gambar.name
+                      : form.gambar
+                      ? 'Ganti gambar banner'
+                      : 'Pilih gambar banner'}
+                  </span>
+                  <input
+                    type="file"
+                    name="gambar"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleChange}
+                    className="hidden"
+                  />
+                </label>
+
+                <p className="mt-2 text-xs text-gray-400">
+                  Format JPG, PNG, atau WEBP. Maksimal 4 MB. Gambar tampil sebagai banner promo di halaman utama.
+                </p>
+
+                {previewUrl ? (
+                  <div className="mt-3">
+                    <img
+                      src={previewUrl}
+                      alt="Preview banner promo"
+                      className="w-full h-44 object-cover rounded-2xl border border-gray-200"
+                    />
+                  </div>
+                ) : null}
               </div>
 
               {/* NILAI + KUOTA */}

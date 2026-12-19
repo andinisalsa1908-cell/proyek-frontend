@@ -40,10 +40,18 @@ export const getPromos = () =>
   API.get("/super-admin/promos");
 
 export const createPromo = (data) =>
-  API.post("/super-admin/promos", data);
+  API.post("/super-admin/promos", data, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
 
 export const updatePromo = (id, data) =>
-  API.put(`/super-admin/promos/${id}`, data);
+  API.post(`/super-admin/promos/${id}`, data, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
 
 export const deletePromo = (id) =>
   API.delete(`/super-admin/promos/${id}`);
