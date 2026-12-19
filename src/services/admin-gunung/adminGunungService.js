@@ -82,12 +82,13 @@ export const assignAdminBasecamp = (id, data) =>
 // =========================
 
 // ambil laporan
-export const getReports = () =>
-  API.get("/admin-gunung/reports");
+export const getReports = (params = {}) =>
+  API.get("/admin-gunung/reports", { params });
 
 // download PDF
-export const downloadReportPDF = () =>
+export const downloadReportPDF = (params = {}) =>
   API.get("/admin-gunung/reports/pdf", {
+    params,
     responseType: "blob", // ⛔ WAJIB untuk file
   });
 
