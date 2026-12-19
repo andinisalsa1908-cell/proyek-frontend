@@ -28,20 +28,12 @@ const SuperAdminDashboard = () => {
   const totalAdmin =
     data.total_admin_gunung + data.total_admin_basecamp;
 
-  // 🔹 FORMAT RUPIAH
-  const formatRupiah = (number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-    }).format(number);
-  };
-
   // 🔹 DATA CARD (BIAR CLEAN)
   const cards = [
     { title: "Total Admin", value: totalAdmin },
     { title: "Total Gunung", value: data.total_gunung },
     { title: "Total User", value: data.total_users },
-    { title: "Total Income", value: formatRupiah(data.total_income) },
+    { title: "Total Basecamp", value: data.total_basecamp },
     { title: "Pending Request", value: data.pending_requests },
     { title: "Approved Request", value: data.approved_requests },
   ];
