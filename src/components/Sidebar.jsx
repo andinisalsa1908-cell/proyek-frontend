@@ -35,7 +35,6 @@ const Sidebar = ({ role, onLogout }) => {
           { name: 'Kelola Basecamp', path: '/admin-gunung/kelola-basecamp', icon: <ImBasecamp /> },
           { name: 'Gunung', path: '/admin-gunung/gunung', icon: <Mountain /> },
           { name: 'Pengajuan', path: '/admin-gunung/pengajuan', icon: <ClipboardList /> },
-          { name: 'Lacak Pendaki', path: '/admin-gunung/tracking', icon: <MapPin /> },
           { name: 'Laporan', path: '/admin-gunung/laporan', icon: <FileText />},
         ];
       case 'admin-basecamp':

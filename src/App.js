@@ -231,7 +231,6 @@ function App() {
         <Route path="/admin-gunung/kelola-basecamp" element={<AdminRoute role="admin_gunung"><KelolaBasecampGunung /></AdminRoute>} />
         <Route path="/admin-gunung/pengajuan" element={<AdminRoute role="admin_gunung"><PengajuanAdminBasecamp /></AdminRoute>} />
         <Route path="/admin-gunung/laporan" element={<AdminRoute role="admin_gunung"><LaporanAdminGunung /></AdminRoute>} />
-        <Route path="/admin-gunung/tracking" element={<AdminRoute role="admin_gunung"><LacakPendaki /></AdminRoute>} />
 
         {/* fallback */}
         <Route path="*" element={<FallbackRedirect />} />
