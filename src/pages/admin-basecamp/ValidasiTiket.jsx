@@ -10,7 +10,9 @@ import {
   MapPin,
   X,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  IdCard,
+  ZoomIn
 } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 
@@ -22,6 +24,7 @@ import {
   checkoutBooking,
   cancelBooking
 } from '../../services/admin-basecamp/adminBasecampService';
+import { storageUrl } from '../../services/media';
 
 const QR_ELEMENT_ID = 'validasi-tiket-qr-reader';
 
@@ -51,6 +54,29 @@ const formatWaktu = (value) => {
   });
 };
 
+const formatTanggalLahir = (value) => {
+  if (!value) return '-';
+
+  const tanggal = new Date(value);
+  if (Number.isNaN(tanggal.getTime())) return value;
+
+  return tanggal.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  });
+};
+
+const labelJenisKelamin = (value) => {
+  if (!value) return '-';
+
+  const kode = String(value).toUpperCase();
+  if (kode === 'L') return 'Laki-laki';
+  if (kode === 'P') return 'Perempuan';
+
+  return value;
+};
+
 const ValidasiTiket = () => {
   // =========================
   // STATE
@@ -64,6 +90,11 @@ const ValidasiTiket = () => {
 
   const [scanOpen, setScanOpen] = useState(false);
   const [scanError, setScanError] = useState('');
+
+  // Verifikasi data diri sebelum konfirmasi (per id booking)
+  const [verifiedIds, setVerifiedIds] = useState({});
+  // Preview foto identitas ukuran besar
+  const [previewFoto, setPreviewFoto] = useState(null);
 
   const scannerRef = useRef(null);
   const scanSelesaiRef = useRef(false);
@@ -88,6 +119,7 @@ const ValidasiTiket = () => {
         res.data.data?.data || res.data.data || [];
 
       setDataTiket(Array.isArray(list) ? list : []);
+      setVerifiedIds({});
     } catch (err) {
       setDataTiket([]);
       showNotif(
@@ -308,12 +340,13 @@ const ValidasiTiket = () => {
 
   const renderAksi = (tiket) => {
     const sedangProses = processingId === tiket.id;
+    const sudahVerifikasi = Boolean(verifiedIds[tiket.id]);
 
-    const tombol = (onClick, className, icon, label) => (
+    const tombol = (onClick, className, icon, label, disabledTambahan = false) => (
       <button
         onClick={onClick}
-        disabled={sedangProses}
-        className={`${className} font-black py-4 px-10 rounded-full text-base lg:text-lg shadow-lg transition-all active:scale-95 disabled:opacity-60 flex items-center gap-3`}
+        disabled={sedangProses || disabledTambahan}
+        className={`${className} font-black py-4 px-10 rounded-full text-base lg:text-lg shadow-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center gap-3`}
       >
         {sedangProses ? (
           <>
@@ -360,10 +393,40 @@ const ValidasiTiket = () => {
 
     if (tiket.status === 'pending') {
       return (
-        <div className="w-full flex flex-col items-center gap-3">
+        <div className="w-full flex flex-col items-center gap-4">
+          <label
+            className={`flex items-start gap-3 text-left max-w-2xl w-full cursor-pointer select-none rounded-2xl border-2 px-5 py-4 transition-colors ${
+              sudahVerifikasi
+                ? 'border-green-300 bg-green-50'
+                : 'border-yellow-300 bg-yellow-50'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={sudahVerifikasi}
+              onChange={(e) =>
+                setVerifiedIds((prev) => ({
+                  ...prev,
+                  [tiket.id]: e.target.checked
+                }))
+              }
+              className="mt-0.5 w-5 h-5 accent-[#24426d] cursor-pointer shrink-0"
+            />
+
+            <span
+              className={`text-sm font-semibold ${
+                sudahVerifikasi ? 'text-green-700' : 'text-yellow-800'
+              }`}
+            >
+              Saya sudah memeriksa data diri dan foto identitas pendaki dan
+              semuanya sesuai.
+            </span>
+          </label>
+
           <p className="text-sm font-semibold text-yellow-600 text-center">
-            Booking belum terkonfirmasi. Konfirmasi setelah pembayaran
-            diverifikasi.
+            {sudahVerifikasi
+              ? 'Booking belum terkonfirmasi. Konfirmasi setelah pembayaran diverifikasi.'
+              : 'Periksa data diri dan foto identitas pendaki, lalu centang pernyataan verifikasi untuk mengaktifkan tombol konfirmasi.'}
           </p>
 
           <div className="flex flex-wrap justify-center gap-3">
@@ -371,7 +434,8 @@ const ValidasiTiket = () => {
               () => jalankanAksi(tiket, 'confirm'),
               'bg-[#24426d] hover:bg-[#1b3150] text-white',
               <CheckCircle2 size={22} />,
-              'KONFIRMASI BOOKING'
+              'KONFIRMASI BOOKING',
+              !sudahVerifikasi
             )}
             {tombolBatal()}
           </div>
@@ -493,7 +557,10 @@ const ValidasiTiket = () => {
             <p className="font-bold">Memuat data booking...</p>
           </div>
         ) : dataTiket.length > 0 ? (
-          dataTiket.map((tiket) => (
+          dataTiket.map((tiket) => {
+            const members = Array.isArray(tiket.members) ? tiket.members : [];
+
+            return (
             <div
               key={tiket.id}
               className="w-full max-w-5xl bg-white border-[6px] border-[#b9d1f1] rounded-[45px] p-8 shadow-xl transition-all"
@@ -591,6 +658,135 @@ const ValidasiTiket = () => {
                     </p>
                   </div>
 
+                  {/* DATA DIRI PENDAKI */}
+                  <div className="mt-5 bg-[#f7fbff] border border-[#dcecff] rounded-[25px] p-5">
+                    <div className="flex items-center gap-3 mb-4">
+                      <IdCard size={22} className="text-[#24426d]" />
+
+                      <p className="text-xs uppercase font-black tracking-wider text-gray-400">
+                        Data Diri Pendaki ({members.length})
+                      </p>
+                    </div>
+
+                    {members.length > 0 ? (
+                      <div className="space-y-4">
+                        {members.map((member, idx) => {
+                          const fotoUrl = member.foto_identitas
+                            ? storageUrl(member.foto_identitas)
+                            : '';
+                          const namaPendaki =
+                            member.nama || `Pendaki ${idx + 1}`;
+
+                          return (
+                            <div
+                              key={member.id || idx}
+                              className="flex flex-col sm:flex-row gap-4 bg-white border border-[#dcecff] rounded-2xl p-4"
+                            >
+                              {/* FOTO IDENTITAS */}
+                              <div className="sm:w-44 shrink-0">
+                                {fotoUrl ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPreviewFoto({
+                                        src: fotoUrl,
+                                        nama: namaPendaki
+                                      })
+                                    }
+                                    title="Klik untuk memperbesar foto identitas"
+                                    className="relative w-full aspect-[16/10] rounded-xl overflow-hidden border-2 border-[#b9d1f1] group block"
+                                  >
+                                    <img
+                                      src={fotoUrl}
+                                      alt={`Foto identitas ${namaPendaki}`}
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <span className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                                      <ZoomIn
+                                        size={26}
+                                        className="text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                                      />
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <div className="w-full aspect-[16/10] rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center text-gray-400 text-xs font-semibold gap-1">
+                                    <IdCard size={24} />
+                                    Foto tidak tersedia
+                                  </div>
+                                )}
+
+                                <p className="mt-2 text-[10px] text-center font-bold uppercase tracking-wider text-gray-400">
+                                  Pendaki {idx + 1}
+                                </p>
+                              </div>
+
+                              {/* DETAIL DATA DIRI */}
+                              <div className="flex-1 grid sm:grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                                <div className="sm:col-span-2">
+                                  <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
+                                    Nama Lengkap
+                                  </p>
+                                  <p className="font-black text-[#24426d]">
+                                    {member.nama || '-'}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
+                                    NIK
+                                  </p>
+                                  <p className="font-bold text-gray-700 tracking-wide break-all">
+                                    {member.identitas || '-'}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
+                                    Tanggal Lahir
+                                  </p>
+                                  <p className="font-semibold text-gray-700">
+                                    {formatTanggalLahir(member.tanggal_lahir)}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
+                                    Jenis Kelamin
+                                  </p>
+                                  <p className="font-semibold text-gray-700">
+                                    {labelJenisKelamin(member.jenis_kelamin)}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
+                                    No. HP
+                                  </p>
+                                  <p className="font-semibold text-gray-700">
+                                    {member.no_hp || '-'}
+                                  </p>
+                                </div>
+
+                                <div className="sm:col-span-2">
+                                  <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
+                                    Alamat
+                                  </p>
+                                  <p className="font-semibold text-gray-700 break-words">
+                                    {member.alamat || '-'}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-4 text-sm font-semibold text-gray-400">
+                        Data pendaki tidak tersedia untuk booking ini.
+                      </div>
+                    )}
+                  </div>
+
                   {/* STATUS VALIDASI */}
                   <div className="mt-5 flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 px-5 py-3 rounded-full w-fit">
@@ -632,7 +828,8 @@ const ValidasiTiket = () => {
                 </div>
               </div>
             </div>
-          ))
+            );
+          })
         ) : (
           <div className="flex flex-col items-center justify-center p-20 bg-red-50 border-4 border-dashed border-red-200 rounded-[50px] max-w-4xl w-full">
             <AlertCircle size={70} className="text-red-400 mb-4" />
@@ -685,6 +882,43 @@ const ValidasiTiket = () => {
             >
               Tutup
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PREVIEW FOTO IDENTITAS */}
+      {previewFoto && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setPreviewFoto(null)}
+        >
+          <div
+            className="relative max-w-3xl w-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setPreviewFoto(null)}
+              title="Tutup"
+              className="absolute -top-12 right-0 text-white hover:text-red-400"
+            >
+              <X size={30} />
+            </button>
+
+            <div className="bg-white rounded-3xl p-4 shadow-2xl">
+              <p className="text-sm font-black text-[#24426d] mb-3">
+                Foto Identitas — {previewFoto.nama}
+              </p>
+
+              <img
+                src={previewFoto.src}
+                alt={`Foto identitas ${previewFoto.nama}`}
+                className="w-full max-h-[75vh] object-contain rounded-2xl bg-gray-100"
+              />
+
+              <p className="mt-3 text-xs text-gray-400 font-semibold text-center">
+                Klik di luar gambar untuk menutup
+              </p>
+            </div>
           </div>
         </div>
       )}
