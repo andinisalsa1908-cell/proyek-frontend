@@ -88,10 +88,11 @@ export const getDashboardCharts = () =>
 
 
 // 🔹 REPORT
-export const getReports = () =>
-  API.get("/admin-basecamp/reports");
+export const getReports = (params = {}) =>
+  API.get("/admin-basecamp/reports", { params });
 
-export const downloadReportPdf = () =>
+export const downloadReportPdf = (params = {}) =>
   API.get("/admin-basecamp/reports/pdf", {
+    params,
     responseType: "blob",
   });

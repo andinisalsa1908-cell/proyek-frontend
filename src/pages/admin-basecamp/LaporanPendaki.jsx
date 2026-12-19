@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar, Filter } from 'lucide-react';
 
 // 🔹 SERVICES
@@ -24,11 +24,22 @@ const LaporanPendaki = () => {
   // =========================
   // FETCH REPORTS
   // =========================
+  const buildParams = () => {
+
+    const params = {};
+
+    if (startDate) params.from = startDate;
+    if (endDate) params.to = endDate;
+
+    return params;
+  };
+
   useEffect(() => {
 
     fetchReports();
 
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startDate, endDate]);
 
   const fetchReports = async () => {
 
@@ -36,7 +47,7 @@ const LaporanPendaki = () => {
 
       setLoading(true);
 
-      const res = await getReports();
+      const res = await getReports(buildParams());
 
       console.log("REPORTS:", res.data);
 
@@ -58,51 +69,32 @@ const LaporanPendaki = () => {
   };
 
   // =========================
-  // FILTER DATA
-  // =========================
-  const dataTerfilter = useMemo(() => {
-
-    return laporan.filter((item) => {
-
-      const tanggal =
-        item.created_at?.split('T')[0];
-
-      const matchDate =
-        (!startDate || tanggal >= startDate) &&
-        (!endDate || tanggal <= endDate);
-
-      return matchDate;
-    });
-
-  }, [laporan, startDate, endDate]);
-
-  // =========================
   // STATS
   // =========================
   const stats = [
 
     {
       label: 'Total Booking',
-      value: dataTerfilter.length
+      value: laporan.length
     },
 
     {
       label: 'Check-in',
-      value: dataTerfilter.filter(
+      value: laporan.filter(
         (i) => i.status === 'checkin'
       ).length
     },
 
     {
       label: 'Selesai',
-      value: dataTerfilter.filter(
+      value: laporan.filter(
         (i) => i.status === 'completed'
       ).length
     },
 
     {
       label: 'Pending',
-      value: dataTerfilter.filter(
+      value: laporan.filter(
         (i) => i.status === 'pending'
       ).length
     },
@@ -115,7 +107,7 @@ const LaporanPendaki = () => {
 
     try {
 
-      const res = await downloadReportPdf();
+      const res = await downloadReportPdf(buildParams());
 
       const url = window.URL.createObjectURL(
         new Blob([res.data])
@@ -296,9 +288,9 @@ const LaporanPendaki = () => {
               Loading...
             </div>
 
-          ) : dataTerfilter.length > 0 ? (
+          ) : laporan.length > 0 ? (
 
-            dataTerfilter.map((item) => (
+            laporan.map((item) => (
 
               <div
                 key={item.id}
