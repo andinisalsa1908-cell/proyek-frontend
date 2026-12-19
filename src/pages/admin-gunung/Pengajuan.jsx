@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
    Clock,
    Check,
+   X,
 } from 'lucide-react';
 
 import {
@@ -258,18 +259,27 @@ const fetchBasecamp = async () => {
                 </div>
 
                 {/* STATUS */}
-                <div className="flex justify-center">
-                  <div>
-                    {item.status === "approved" ? (
-                      <div className="bg-green-500 text-white rounded-full p-2">
-                        <Check size={18} />
-                      </div>
-                    ) : (
-                      <div className="bg-[#24426d] text-white rounded-full p-2">
-                        <Clock size={18} />
-                      </div>
-                    )}
-                  </div>
+                <div className="flex flex-col items-center gap-1">
+                  {item.status === "approved" ? (
+                    <span className="flex items-center gap-1 bg-green-100 text-green-700 rounded-full px-3 py-1 text-xs font-bold uppercase">
+                      <Check size={14} /> Approved
+                    </span>
+                  ) : item.status === "rejected" ? (
+                    <>
+                      <span className="flex items-center gap-1 bg-red-100 text-red-700 rounded-full px-3 py-1 text-xs font-bold uppercase">
+                        <X size={14} /> Rejected
+                      </span>
+                      {item.reason && (
+                        <span className="text-xs text-gray-500 italic text-center">
+                          {item.reason}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="flex items-center gap-1 bg-yellow-100 text-yellow-700 rounded-full px-3 py-1 text-xs font-bold uppercase">
+                      <Clock size={14} /> Pending
+                    </span>
+                  )}
                 </div>
               </div>
             ))
