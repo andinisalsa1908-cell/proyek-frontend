@@ -726,7 +726,7 @@ export default function Home() {
                       <ChevronRight size={20} />
                     </button>
 
-                    <div className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-1.5 bg-gradient-to-t from-slate-950/80 to-transparent px-5 pb-4 pt-10 md:px-8">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center gap-1.5 bg-gradient-to-t from-slate-950/80 to-transparent px-5 pb-4 pt-10 md:px-8">
                       {promos.map((promo, index) => (
                         <button
                           key={promo.id ?? index}
@@ -734,7 +734,7 @@ export default function Home() {
                           onClick={() => setCurrentPromoIndex(index)}
                           aria-label={`Tampilkan promo ${index + 1}`}
                           aria-current={index === activePromoIndex}
-                          className="h-1 flex-1 overflow-hidden rounded-full bg-white/30 transition-colors hover:bg-white/50"
+                          className="pointer-events-auto h-1 flex-1 overflow-hidden rounded-full bg-white/30 transition-colors hover:bg-white/50"
                         >
                           <span
                             className={`block h-full rounded-full bg-[#f3e03b] ${
