@@ -46,12 +46,7 @@ const KelolaPeralatan = () => {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(emptyForm);
 
-  const [notif, setNotif] = useState({
-    type: "",
-    message: "",
-  });
-
-  // Dialog konfirmasi hapus & feedback validasi
+  // Dialog konfirmasi hapus & feedback aksi CRUD
   const [confirmDialog, setConfirmDialog] = useState({
     open: false,
     id: null,
@@ -108,16 +103,12 @@ const KelolaPeralatan = () => {
 
       console.log(err?.response?.data || err);
 
-      setNotif({
-        type: "error",
-        message:
-          err?.response?.data?.message ||
-          "Gagal mengambil data peralatan",
-      });
-
-      setTimeout(() => {
-        setNotif({ type: "", message: "" });
-      }, 3000);
+      showFeedback(
+        "danger",
+        "Gagal memuat data",
+        err?.response?.data?.message ||
+          "Gagal mengambil data peralatan"
+      );
 
     } finally {
 
@@ -223,10 +214,11 @@ const KelolaPeralatan = () => {
           );
         }
 
-        setNotif({
-          type: "success",
-          message: "Peralatan berhasil diperbarui",
-        });
+        showFeedback(
+          "success",
+          "Peralatan diperbarui",
+          "Peralatan berhasil diperbarui."
+        );
 
       } else {
 
@@ -244,10 +236,11 @@ const KelolaPeralatan = () => {
           ]);
         }
 
-        setNotif({
-          type: "success",
-          message: "Peralatan berhasil ditambahkan",
-        });
+        showFeedback(
+          "success",
+          "Peralatan ditambahkan",
+          "Peralatan berhasil ditambahkan."
+        );
 
       }
 
@@ -259,20 +252,16 @@ const KelolaPeralatan = () => {
 
       console.log("ERROR SAVE PERALATAN:", err?.response?.data || err);
 
-      setNotif({
-        type: "error",
-        message:
-          err?.response?.data?.message ||
-          "Gagal menyimpan peralatan",
-      });
+      showFeedback(
+        "danger",
+        "Gagal menyimpan",
+        err?.response?.data?.message ||
+          "Gagal menyimpan peralatan"
+      );
 
     } finally {
 
       setSaving(false);
-
-      setTimeout(() => {
-        setNotif({ type: "", message: "" });
-      }, 3000);
 
     }
   };
@@ -371,17 +360,6 @@ const KelolaPeralatan = () => {
         </div>
 
       </div>
-
-      {/* NOTIF */}
-      {notif.message && (
-        <div
-          className={`px-5 py-4 rounded-2xl text-white font-medium shadow-md ${
-            notif.type === "success" ? "bg-green-500" : "bg-red-500"
-          }`}
-        >
-          {notif.message}
-        </div>
-      )}
 
       {/* SEARCH */}
       <div className="bg-white rounded-[30px] border border-gray-100 shadow-sm p-5">

@@ -58,9 +58,7 @@ const PengaturanKuotaJalur = () => {
   const [harga, setHarga] = useState("");
   const [savingHarga, setSavingHarga] = useState(false);
 
-  const [notif, setNotif] = useState({ type: "", message: "" });
-
-  // Dialog konfirmasi hapus kuota & feedback hasilnya
+  // Dialog konfirmasi hapus kuota & feedback aksi CRUD
   const [confirmDialog, setConfirmDialog] = useState({
     open: false,
     item: null,
@@ -72,11 +70,6 @@ const PengaturanKuotaJalur = () => {
     title: "",
     message: "",
   });
-
-  const showNotif = (type, message) => {
-    setNotif({ type, message });
-    setTimeout(() => setNotif({ type: "", message: "" }), 3000);
-  };
 
   const showFeedback = (variant, title, message = "") => {
     setFeedback({ open: true, variant, title, message });
@@ -103,14 +96,19 @@ const PengaturanKuotaJalur = () => {
         id = data?.id;
       }
     } catch (err) {
-      showNotif(
-        "error",
+      showFeedback(
+        "danger",
+        "Gagal memuat data",
         ambilPesanError(err, "Gagal mengambil data basecamp")
       );
     }
 
     if (!id) {
-      showNotif("error", "Basecamp untuk akun ini tidak ditemukan");
+      showFeedback(
+        "danger",
+        "Basecamp tidak ditemukan",
+        "Basecamp untuk akun ini tidak ditemukan."
+      );
       setLoading(false);
       return;
     }
@@ -125,8 +123,9 @@ const PengaturanKuotaJalur = () => {
 
       setKuotas(Array.isArray(list) ? list : []);
     } catch (err) {
-      showNotif(
-        "error",
+      showFeedback(
+        "danger",
+        "Gagal memuat data",
         ambilPesanError(err, "Gagal mengambil data kuota")
       );
     } finally {
@@ -168,17 +167,25 @@ const PengaturanKuotaJalur = () => {
     const idBasecamp = basecampId || basecamp?.id;
 
     if (!idBasecamp) {
-      showNotif("error", "Basecamp untuk akun ini tidak ditemukan");
+      showFeedback(
+        "danger",
+        "Basecamp tidak ditemukan",
+        "Basecamp untuk akun ini tidak ditemukan."
+      );
       return;
     }
 
     if (!form.tanggal) {
-      showNotif("error", "Tanggal wajib diisi");
+      showFeedback("danger", "Data belum lengkap", "Tanggal wajib diisi.");
       return;
     }
 
     if (form.kuota === "" || Number(form.kuota) < 0) {
-      showNotif("error", "Kuota wajib diisi dengan angka 0 atau lebih");
+      showFeedback(
+        "danger",
+        "Data belum lengkap",
+        "Kuota wajib diisi dengan angka 0 atau lebih."
+      );
       return;
     }
 
@@ -197,14 +204,18 @@ const PengaturanKuotaJalur = () => {
       }
 
       closeModal();
-      showNotif(
+      showFeedback(
         "success",
-        isEdit ? "Kuota berhasil diperbarui" : "Kuota berhasil ditambahkan"
+        isEdit ? "Kuota diperbarui" : "Kuota ditambahkan",
+        isEdit
+          ? "Kuota berhasil diperbarui."
+          : "Kuota berhasil ditambahkan."
       );
       fetchData();
     } catch (err) {
-      showNotif(
-        "error",
+      showFeedback(
+        "danger",
+        "Gagal menyimpan",
         ambilPesanError(err, "Gagal menyimpan kuota")
       );
     } finally {
@@ -266,7 +277,11 @@ const PengaturanKuotaJalur = () => {
     e.preventDefault();
 
     if (harga === "" || Number(harga) < 0) {
-      showNotif("error", "Harga tiket wajib diisi dengan angka 0 atau lebih");
+      showFeedback(
+        "danger",
+        "Data belum lengkap",
+        "Harga tiket wajib diisi dengan angka 0 atau lebih."
+      );
       return;
     }
 
@@ -275,11 +290,16 @@ const PengaturanKuotaJalur = () => {
 
       await updateHargaTiket({ harga_tiket: Number(harga) });
 
-      showNotif("success", "Harga tiket berhasil diperbarui");
+      showFeedback(
+        "success",
+        "Harga tiket diperbarui",
+        "Harga tiket berhasil diperbarui."
+      );
       fetchData();
     } catch (err) {
-      showNotif(
-        "error",
+      showFeedback(
+        "danger",
+        "Gagal menyimpan",
         ambilPesanError(err, "Gagal menyimpan harga tiket")
       );
     } finally {
@@ -300,17 +320,6 @@ const PengaturanKuotaJalur = () => {
           Atur harga tiket dan kuota harian basecamp
         </p>
       </div>
-
-      {/* NOTIF */}
-      {notif.message && (
-        <div
-          className={`px-5 py-4 rounded-2xl text-white font-medium shadow-md ${
-            notif.type === "success" ? "bg-green-500" : "bg-red-500"
-          }`}
-        >
-          {notif.message}
-        </div>
-      )}
 
       {/* HARGA TIKET */}
       <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-6">
