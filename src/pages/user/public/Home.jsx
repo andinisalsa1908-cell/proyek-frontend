@@ -4,12 +4,21 @@ import { A11y, Keyboard } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import {
+  ArrowDown,
   ArrowRight,
+  Backpack,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Compass,
   Copy,
+  Download,
+  MapPinned,
+  Mountain,
+  ShieldCheck,
+  Smartphone,
+  Ticket,
   TicketPercent,
 } from "lucide-react";
 
@@ -22,6 +31,10 @@ const extractList = (res) =>
   res?.data?.data?.data || res?.data?.data || res?.data || [];
 
 const PROMO_INTERVAL_MS = 6000;
+
+// Ganti URL ini saat link unduhan aplikasi sudah tersedia.
+const APP_DOWNLOAD_URL = "#";
+const APP_PLAY_STORE_URL = "#";
 
 const formatRupiah = (value) =>
   `Rp ${Number(value || 0).toLocaleString("id-ID")}`;
@@ -109,6 +122,37 @@ const copyToClipboard = async (text) => {
   }
 };
 
+const useRevealOnScroll = () => {
+  useEffect(() => {
+    const nodes = document.querySelectorAll(".home-reveal");
+    if (!nodes.length) return undefined;
+
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (prefersReduced || !("IntersectionObserver" in window)) {
+      nodes.forEach((node) => node.classList.add("is-visible"));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -40px 0px" }
+    );
+
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+};
+
 export default function Home() {
   const [gunungs, setGunungs] = useState([]);
   const [promos, setPromos] = useState([]);
@@ -125,6 +169,8 @@ export default function Home() {
   const gunungSwiperRef = useRef(null);
   const touchStartX = useRef(null);
   const copiedTimer = useRef(null);
+
+  useRevealOnScroll();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -276,55 +322,158 @@ export default function Home() {
     }
   };
 
+  const scrollToCaraPesan = (event) => {
+    event.preventDefault();
+    const target = document.getElementById("cara-pemesanan");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const activePromoIndex = promos.length
     ? Math.min(currentPromoIndex, promos.length - 1)
     : 0;
 
   return (
     <UserLayout>
-      <section className="bg-[#244275] text-white pt-36 pb-24 px-6 text-center relative overflow-hidden">
-        <div className="absolute top-[-100px] left-[-150px] w-[500px] h-[500px] bg-[#1a325a] rounded-full opacity-60 pointer-events-none"></div>
-        <div className="absolute top-[-80px] right-[-80px] w-[300px] h-[300px] bg-[#1a325a] rounded-full opacity-60 pointer-events-none"></div>
-        <div className="absolute bottom-[-200px] right-[-100px] w-[600px] h-[600px] bg-[#1a325a] rounded-full opacity-70 pointer-events-none"></div>
+      {/* HERO */}
+      <section className="relative isolate min-h-[92vh] overflow-hidden bg-[#162a4a] text-white">
+        <div className="absolute inset-0">
+          <img
+            src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1800&auto=format&fit=crop"
+            alt=""
+            aria-hidden="true"
+            className="hero-kenburns h-full w-full object-cover object-[center_35%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0f1f3a]/92 via-[#162f57]/72 to-[#162f57]/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0f1f3a]/75 via-transparent to-[#0f1f3a]/25" />
+          <div className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.35)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.35)_1px,transparent_1px)] [background-size:72px_72px]" />
+        </div>
 
-        <div className="max-w-4xl mx-auto relative z-10">
-          <h1 className="text-4xl md:text-6xl font-extrabold mb-6 tracking-wide leading-tight">
-            Selamat Datang di Website <br />
-            SummitGo
-          </h1>
+        <div className="relative z-10 mx-auto flex min-h-[92vh] max-w-7xl flex-col justify-end px-6 pb-14 pt-36 sm:px-8 lg:px-10 lg:pb-20 lg:pt-40">
+          <div className="max-w-3xl">
+            <p
+              className="hero-stagger mb-6 inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.28em] text-[#f3e03b]"
+              style={{ "--delay": "80ms" }}
+            >
+              <span className="h-px w-10 bg-[#f3e03b]/80" />
+              Platform Pendakian Indonesia
+            </p>
 
-          <p className="text-blue-100 text-sm md:text-lg max-w-3xl mx-auto mb-10 leading-relaxed font-normal">
-            SummitGo adalah platform pemesanan tiket pendakian gunung dan
-            penyewaan perlengkapan outdoor secara online yang terintegrasi untuk
-            mempermudah pengalaman petualanganmu di seluruh Indonesia.
-          </p>
+            <h1
+              className="hero-stagger text-[2.6rem] font-black leading-[0.95] tracking-tight sm:text-6xl lg:text-[5.2rem]"
+              style={{ "--delay": "180ms" }}
+            >
+              Naik lebih siap.
+              <span className="mt-2 block text-[#f3e03b]">Pulang lebih cerita.</span>
+            </h1>
 
-          <Link
-            to="/gunung"
-            className="inline-block bg-[#f3e03b] hover:bg-yellow-400 text-[#244275] font-extrabold text-base px-12 py-3.5 rounded-full transition-all duration-300 shadow-md transform hover:-translate-y-0.5 tracking-wider"
+            <p
+              className="hero-stagger mt-7 max-w-xl text-[15px] leading-relaxed text-slate-200/90 sm:text-lg"
+              style={{ "--delay": "320ms" }}
+            >
+              Pesan tiket pendakian resmi, cek informasi gunung, dan kelola
+              perjalananmu dalam satu tempat. Dari rencana sampai puncak,
+              SummitGo menemani langkahmu.
+            </p>
+
+            <div
+              className="hero-stagger mt-10 flex flex-wrap items-center gap-4"
+              style={{ "--delay": "460ms" }}
+            >
+              <Link
+                to="/gunung"
+                className="group inline-flex items-center gap-3 rounded-full bg-[#f3e03b] px-7 py-3.5 text-sm font-extrabold tracking-wide text-[#1a325a] shadow-[0_12px_30px_-10px_rgba(243,224,59,0.7)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-yellow-300"
+              >
+                Jelajahi Gunung
+                <ArrowRight
+                  size={16}
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </Link>
+              <a
+                href="#cara-pemesanan"
+                onClick={scrollToCaraPesan}
+                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:border-white/60 hover:bg-white/10"
+              >
+                Cara Pesan
+                <ArrowDown size={15} />
+              </a>
+            </div>
+          </div>
+
+          <div
+            className="hero-stagger mt-14 grid max-w-3xl grid-cols-1 gap-4 border-t border-white/15 pt-7 sm:grid-cols-3 sm:gap-6"
+            style={{ "--delay": "620ms" }}
           >
-            SEE MORE
-          </Link>
+            {[
+              {
+                icon: Ticket,
+                label: "Booking terintegrasi",
+                desc: "Tiket resmi, satu alur.",
+              },
+              {
+                icon: MapPinned,
+                label: "Info gunung lengkap",
+                desc: "Jalur, kuota, dan basecamp.",
+              },
+              {
+                icon: ShieldCheck,
+                label: "Pendakian lebih aman",
+                desc: "Data pendaki tercatat rapi.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.label} className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#f3e03b] ring-1 ring-white/15">
+                    <Icon size={17} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white">{item.label}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="hero-fade absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 md:block" style={{ "--delay": "900ms" }}>
+          <div className="relative flex h-10 w-6 items-start justify-center rounded-full border border-white/35 p-1">
+            <span className="scroll-hint-dot absolute left-1/2 top-2 h-1.5 w-1.5 rounded-full bg-[#f3e03b]" />
+          </div>
         </div>
       </section>
 
-      <div className="bg-[#f1f5f9] py-12 px-6">
-        <div className="max-w-5xl mx-auto space-y-12">
-          {/* BANNER PROMO */}
-          <div>
+      <div className="bg-[#f6f8fb] px-6 py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl space-y-16 sm:space-y-20">
+          {/* PROMO */}
+          <section className="home-reveal">
+            <div className="mb-7 flex items-end justify-between gap-4">
+              <div>
+                <p className="mb-2 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#244275]/70">
+                  <span className="h-px w-8 bg-[#244275]/30" />
+                  Penawaran
+                </p>
+                <h2 className="text-2xl font-black tracking-tight text-[#1a325a] sm:text-3xl">
+                  Promo untuk pendakianmu
+                </h2>
+              </div>
+            </div>
+
             {loading ? (
-              <div className="min-h-[260px] animate-pulse rounded-3xl bg-slate-200/70 md:min-h-[340px]"></div>
+              <div className="min-h-[260px] animate-pulse rounded-3xl bg-slate-200/70 md:min-h-[340px]" />
             ) : promos.length === 0 ? (
-              <div className="relative flex min-h-[260px] items-center overflow-hidden rounded-3xl shadow-[0_24px_60px_-28px_rgba(15,23,42,0.6)] md:min-h-[340px]">
+              <div className="relative flex min-h-[260px] items-center overflow-hidden rounded-3xl shadow-[0_24px_60px_-28px_rgba(15,23,42,0.55)] md:min-h-[340px]">
                 <div
                   className="absolute inset-0 bg-cover bg-center"
                   style={{
                     backgroundImage:
                       "url(https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop)",
                   }}
-                ></div>
-                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/10"></div>
-
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/10" />
                 <div className="relative z-10 w-full max-w-2xl p-6 text-white sm:p-9 md:p-12">
                   <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#f3e03b] px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#244275] shadow-sm">
                     <TicketPercent size={13} strokeWidth={2.5} /> Promo
@@ -333,8 +482,8 @@ export default function Home() {
                     Promo Spesial SummitGo
                   </h3>
                   <p className="mt-2 max-w-lg text-xs leading-relaxed text-slate-200 md:text-sm">
-                    Pantau terus halaman ini untuk informasi promo dan
-                    penawaran menarik dari SummitGo.
+                    Pantau terus halaman ini untuk informasi promo dan penawaran
+                    menarik dari SummitGo.
                   </p>
                   <Link
                     to="/gunung"
@@ -346,7 +495,7 @@ export default function Home() {
               </div>
             ) : (
               <div
-                className="group relative overflow-hidden rounded-3xl shadow-[0_24px_60px_-28px_rgba(15,23,42,0.6)] outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-[#244275]"
+                className="group relative overflow-hidden rounded-3xl shadow-[0_24px_60px_-28px_rgba(15,23,42,0.55)] outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-[#244275]"
                 onMouseEnter={() => setPromoPaused(true)}
                 onMouseLeave={() => setPromoPaused(false)}
                 onFocus={() => setPromoPaused(true)}
@@ -386,7 +535,7 @@ export default function Home() {
                           className="absolute inset-0 h-full w-full object-cover"
                           loading={index === 0 ? "eager" : "lazy"}
                         />
-                        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/10"></div>
+                        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/10" />
 
                         <div className="relative z-10 flex h-full min-h-[260px] items-center p-6 sm:p-9 md:min-h-[340px] md:p-12">
                           <div className="max-w-xl">
@@ -492,16 +641,23 @@ export default function Home() {
                 ) : null}
               </div>
             )}
-          </div>
+          </section>
 
-          <section>
-            <div className="mb-7 flex flex-col gap-4 text-left sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2 className="text-3xl font-extrabold text-[#244275] mb-2">
-                  Gunung Populer
+          {/* GUNUNG POPULER */}
+          <section className="home-reveal">
+            <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-xl">
+                <p className="mb-2 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#244275]/70">
+                  <span className="h-px w-8 bg-[#244275]/30" />
+                  Destinasi
+                </p>
+                <h2 className="text-3xl font-black tracking-tight text-[#1a325a] sm:text-4xl">
+                  Gunung yang layak
+                  <span className="block text-[#244275]">masuk rencanamu.</span>
                 </h2>
-                <p className="text-slate-500 text-sm">
-                  Nikmati pengalaman mendaki yang tak tergantikan
+                <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                  Dari jalur ramah pemula sampai puncak yang menantang. Pilih
+                  tujuan, cek detailnya, lalu berangkat dengan lebih siap.
                 </p>
               </div>
 
@@ -530,7 +686,7 @@ export default function Home() {
             </div>
 
             {loading ? (
-              <div className="bg-white rounded-xl p-10 shadow-sm border border-slate-200 text-slate-500">
+              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-slate-500 shadow-sm">
                 Memuat data gunung...
               </div>
             ) : gunungPopuler.length > 0 ? (
@@ -558,7 +714,7 @@ export default function Home() {
                   ))}
                 </Swiper>
 
-                <div className="mt-6 flex items-center gap-4 px-2">
+                <div className="mt-6 flex items-center gap-4 px-1">
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
                     <div
                       className="h-full rounded-full bg-[#244275] transition-[width] duration-500 ease-out"
@@ -573,62 +729,289 @@ export default function Home() {
                 </div>
               </>
             ) : (
-              <div className="bg-white rounded-xl p-10 shadow-sm border border-slate-200 text-slate-500">
+              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-slate-500 shadow-sm">
                 Belum ada data gunung yang tersedia.
               </div>
             )}
 
             <div className="mt-8">
-              <Link to="/gunung" className="text-[#244275] font-bold hover:underline">
-                Lihat semua gunung →
+              <Link
+                to="/gunung"
+                className="group inline-flex items-center gap-2 text-sm font-bold text-[#244275] transition-colors hover:text-[#1a325a]"
+              >
+                Lihat semua gunung
+                <ArrowRight
+                  size={16}
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                />
               </Link>
             </div>
           </section>
 
-          <section className="bg-gradient-to-r from-[#244275] to-[#1a325a] text-white rounded-2xl p-8 md:p-10 shadow-md flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="text-center md:text-left">
-              <h2 className="text-2xl md:text-3xl font-extrabold mb-2">
-                Butuh Perlengkapan Pendakian?
-              </h2>
-              <p className="text-blue-100 text-xs md:text-sm max-w-xl leading-relaxed">
-                Tidak perlu repot membawa beban berat dari rumah. Nikmati
-                kemudahan sewa peralatan outdoor berkualitas secara praktis.
-              </p>
+          {/* PERLENGKAPAN (tampilan diperbarui, lebih compact) */}
+          <section className="home-reveal">
+            <div className="flex flex-col gap-5 rounded-2xl border border-slate-200/80 bg-white px-6 py-6 shadow-[0_8px_30px_-20px_rgba(15,23,42,0.25)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#244275]/[0.07] text-[#244275] ring-1 ring-[#244275]/10">
+                  <Backpack size={22} />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                    Perlengkapan
+                  </p>
+                  <h3 className="mt-1 text-lg font-extrabold tracking-tight text-[#1a325a]">
+                    Butuh alat pendakian?
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                    Sewa perlengkapan outdoor yang kamu butuhkan, tanpa ribet bawa dari rumah.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/sewa-alat"
+                className="group inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#244275]/20 px-5 py-2.5 text-sm font-bold text-[#244275] transition-all duration-300 hover:border-[#244275] hover:bg-[#244275] hover:text-white sm:self-auto"
+              >
+                Lihat katalog
+                <ArrowRight
+                  size={15}
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </Link>
             </div>
-            <Link
-              to="/sewa-alat"
-              className="bg-[#f3e03b] hover:bg-yellow-400 text-[#244275] font-extrabold text-sm px-8 py-3.5 rounded-full transition-all duration-300 shadow-md whitespace-nowrap transform hover:-translate-y-0.5"
-            >
-              Lihat Katalog Alat →
-            </Link>
           </section>
 
-          <section className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-            <h2 className="text-2xl font-extrabold text-center text-[#244275] mb-2">
-              Cara Pemesanan Tiket
-            </h2>
-            <p className="text-center text-slate-500 text-xs md:text-sm mb-8">
-              4 langkah mudah untuk memulai petualangan pendakianmu
-            </p>
+          {/* DOWNLOAD APLIKASI */}
+          <section className="home-reveal">
+            <div className="relative overflow-hidden rounded-[1.5rem] bg-[#162f57] text-white shadow-[0_24px_60px_-30px_rgba(15,23,42,0.6)]">
+              <div className="pointer-events-none absolute inset-0">
+                <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#f3e03b]/10 blur-3xl" />
+                <div className="absolute -bottom-16 left-1/3 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
+              </div>
 
-            <div className="grid md:grid-cols-4 gap-6 text-center">
-              {[
-                ["1", "Daftar & Login", "Buat akun pengguna baru atau masuk dengan akun terdaftar."],
-                ["2", "Pilih Gunung & Jalur", "Cari gunung tujuan, cek kuota, dan tentukan jalur pendakian."],
-                ["3", "Isi Data & Pesan", "Tentukan tanggal pendakian dan isi data pemesanan."],
-                ["4", "Bayar & E-Tiket", "Lakukan pembayaran dan dapatkan e-tiket resmi untuk check-in."],
-              ].map(([step, title, desc]) => (
-                <div
-                  key={step}
-                  className="p-5 rounded-2xl bg-slate-50 border border-slate-100 hover:border-slate-200 hover:shadow-md transition-all duration-300 flex flex-col items-center"
-                >
-                  <div className="w-12 h-12 mb-3 rounded-full bg-[#244275] text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
-                    {step}
+              <div className="relative grid items-center gap-6 px-5 py-7 sm:px-8 sm:py-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-6 lg:px-10 lg:py-9">
+                <div className="max-w-xl">
+                  <p className="mb-3 inline-flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-[#f3e03b]">
+                    <span className="h-px w-7 bg-[#f3e03b]/70" />
+                    Aplikasi SummitGo
+                  </p>
+                  <h2 className="text-2xl font-black leading-[1.1] tracking-tight sm:text-3xl">
+                    Rencana pendakian,
+                    <span className="block text-[#f3e03b]">dalam genggaman.</span>
+                  </h2>
+                  <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-200/90">
+                    Akses SummitGo lebih cepat lewat aplikasi. Cek gunung, simpan e-tiket,
+                    dan kelola perjalananmu langsung dari ponsel.
+                  </p>
+
+                  <div className="mt-5 space-y-3">
+                    {[
+                      {
+                        icon: Ticket,
+                        title: "E-tiket & booking praktis",
+                        desc: "Pesan dan simpan tiket langsung dari ponsel.",
+                      },
+                      {
+                        icon: Mountain,
+                        title: "Info gunung siap dibuka",
+                        desc: "Cek jalur, basecamp, dan detail pendakian cepat.",
+                      },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <div key={item.title} className="flex items-start gap-3">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#f3e03b] ring-1 ring-white/10">
+                            <Icon size={15} />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-white">{item.title}</p>
+                            <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
+                              {item.desc}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <h3 className="font-bold text-[#244275] text-base mb-1">{title}</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">{desc}</p>
+
+                  <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                    <a
+                      href={APP_DOWNLOAD_URL}
+                      className="group inline-flex items-center gap-2.5 rounded-xl bg-[#f3e03b] px-4 py-2.5 text-[#1a325a] shadow-[0_10px_24px_-10px_rgba(243,224,59,0.65)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-yellow-300"
+                    >
+                      <Download size={18} className="shrink-0" />
+                      <span className="text-left leading-none">
+                        <span className="block text-[9px] font-bold uppercase tracking-[0.16em] opacity-70">
+                          Download
+                        </span>
+                        <span className="mt-0.5 block text-[13px] font-extrabold tracking-wide">
+                          APK Android
+                        </span>
+                      </span>
+                    </a>
+                    <a
+                      href={APP_PLAY_STORE_URL}
+                      className="group inline-flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/10"
+                    >
+                      <Smartphone size={18} className="shrink-0 text-[#f3e03b]" />
+                      <span className="text-left leading-none">
+                        <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-slate-300">
+                          Segera di
+                        </span>
+                        <span className="mt-0.5 block text-[13px] font-extrabold tracking-wide">
+                          Google Play
+                        </span>
+                      </span>
+                    </a>
+                  </div>
+
+                  <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
+                    *Tautan unduhan dapat diperbarui sesuai rilis aplikasi.
+                  </p>
                 </div>
-              ))}
+
+                <div className="relative mx-auto hidden w-full max-w-[280px] sm:block lg:max-w-[320px]">
+                  <div className="float-soft relative mx-auto w-[220px] sm:w-[240px]">
+                    <div className="rounded-[2rem] border border-white/15 bg-[#0f1f3a] p-2.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] ring-1 ring-white/10">
+                      <div className="relative overflow-hidden rounded-[1.6rem] bg-[#f6f8fb]">
+                        <div className="bg-[#244275] px-4 pb-6 pt-4 text-white">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-[8px] font-bold uppercase tracking-[0.22em] text-blue-200">
+                                SummitGo
+                              </p>
+                              <p className="mt-1 text-base font-black tracking-tight">
+                                Halo, Pendaki
+                              </p>
+                            </div>
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/15">
+                              <Mountain size={14} className="text-[#f3e03b]" />
+                            </div>
+                          </div>
+                          <div className="mt-4 rounded-xl bg-white/10 p-2.5 ring-1 ring-white/10 backdrop-blur-sm">
+                            <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-blue-200">
+                              Pendakian berikutnya
+                            </p>
+                            <p className="mt-1 text-[13px] font-bold text-white">Gunung Merbabu</p>
+                            <div className="mt-2 flex items-center gap-2 text-[9px] text-blue-100">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#f3e03b] px-2 py-0.5 font-bold text-[#1a325a]">
+                                <Ticket size={9} /> E-Tiket aktif
+                              </span>
+                              <span>Via Selo</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2.5 px-3.5 pb-4 pt-3">
+                          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                            Menu cepat
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {[
+                              { icon: Ticket, label: "Pesan Tiket", tone: "bg-[#244275] text-white" },
+                              { icon: MapPinned, label: "Jelajah Gunung", tone: "bg-[#f3e03b]/20 text-[#244275]" },
+                              { icon: ShieldCheck, label: "E-Tiket", tone: "bg-emerald-50 text-emerald-700" },
+                              { icon: Compass, label: "Rute & Info", tone: "bg-slate-100 text-slate-700" },
+                            ].map((m) => {
+                              const Icon = m.icon;
+                              return (
+                                <div
+                                  key={m.label}
+                                  className="rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-sm"
+                                >
+                                  <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${m.tone}`}>
+                                    <Icon size={13} />
+                                  </div>
+                                  <p className="mt-1.5 text-[10px] font-semibold leading-tight text-slate-700">
+                                    {m.label}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* CARA PEMESANAN */}
+          <section id="cara-pemesanan" className="home-reveal scroll-mt-28">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="mb-2 inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#244275]/70">
+                <span className="h-px w-8 bg-[#244275]/30" />
+                Cara Pesan
+                <span className="h-px w-8 bg-[#244275]/30" />
+              </p>
+              <h2 className="text-3xl font-black tracking-tight text-[#1a325a] sm:text-4xl">
+                Empat langkah sampai gerbang pendakian.
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                Prosesnya dibuat sederhana, supaya kamu bisa fokus menyiapkan pendakian, bukan urusan administrasi.
+              </p>
+            </div>
+
+            <div className="relative mt-12">
+              <div className="pointer-events-none absolute left-0 right-0 top-7 hidden h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent md:block" />
+              <div className="grid gap-8 md:grid-cols-4 md:gap-6">
+                {[
+                  {
+                    step: "01",
+                    title: "Daftar & masuk",
+                    desc: "Buat akun SummitGo atau masuk dengan akun yang sudah terdaftar.",
+                  },
+                  {
+                    step: "02",
+                    title: "Pilih gunung & jalur",
+                    desc: "Cari tujuan pendakian, cek kuota, lalu tentukan basecamp dan jalur.",
+                  },
+                  {
+                    step: "03",
+                    title: "Isi data pendaki",
+                    desc: "Lengkapi tanggal dan data pemesanan sesuai jumlah pendaki.",
+                  },
+                  {
+                    step: "04",
+                    title: "Bayar & dapat e-tiket",
+                    desc: "Selesaikan pembayaran dan simpan e-tiket resmi untuk check-in.",
+                  },
+                ].map((item, index) => (
+                  <div
+                    key={item.step}
+                    className="home-reveal relative"
+                    style={{ "--reveal-delay": `${index * 90}ms` }}
+                  >
+                    <div className="flex items-start gap-4 md:flex-col md:items-start">
+                      <div className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#244275] text-sm font-black tracking-[0.12em] text-[#f3e03b] shadow-[0_10px_24px_-10px_rgba(36,66,117,0.7)] ring-4 ring-[#f6f8fb]">
+                        {item.step}
+                      </div>
+                      <div className="pt-1 md:pt-2">
+                        <h3 className="text-base font-extrabold tracking-tight text-[#1a325a]">
+                          {item.title}
+                        </h3>
+                        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-10 flex justify-center">
+              <Link
+                to="/gunung"
+                className="group inline-flex items-center gap-2 rounded-full bg-[#244275] px-6 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1a325a]"
+              >
+                Mulai rencanakan pendakian
+                <ArrowRight
+                  size={16}
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </Link>
             </div>
           </section>
         </div>
