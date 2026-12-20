@@ -497,29 +497,31 @@ export default function Riwayat() {
 
                         <div className="w-full space-y-3 lg:w-[280px] lg:shrink-0">
                           {item.status === "pending" && (
-                            <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                              <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                                Kode Promo (opsional)
+                            <div className="space-y-2">
+                              <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                                Punya kode promo?
                               </label>
-                              <input
-                                type="text"
-                                value={promoCodes[item.id] ?? item.kode_promo ?? ""}
-                                onChange={(e) =>
-                                  setPromoCodes((prev) => ({
-                                    ...prev,
-                                    [item.id]: e.target.value.toUpperCase(),
-                                  }))
-                                }
-                                placeholder="Masukkan kode promo"
-                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition-all focus:border-[#244275] focus:ring-4 focus:ring-[#244275]/10"
-                              />
-                              <button
-                                onClick={() => handlePayNow(item.id)}
-                                disabled={payingId === item.id}
-                                className="inline-flex w-full items-center justify-center rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-green-700 disabled:opacity-60"
-                              >
-                                {payingId === item.id ? "Memproses..." : "Bayar Sekarang"}
-                              </button>
+                              <div className="flex flex-col gap-2 sm:flex-row">
+                                <input
+                                  type="text"
+                                  value={promoCodes[item.id] ?? item.kode_promo ?? ""}
+                                  onChange={(e) =>
+                                    setPromoCodes((prev) => ({
+                                      ...prev,
+                                      [item.id]: e.target.value.toUpperCase(),
+                                    }))
+                                  }
+                                  placeholder="Kode promo (opsional)"
+                                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition-all placeholder:text-slate-400 focus:border-[#244275] focus:ring-4 focus:ring-[#244275]/10"
+                                />
+                                <button
+                                  onClick={() => handlePayNow(item.id)}
+                                  disabled={payingId === item.id}
+                                  className="inline-flex items-center justify-center rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-green-700 disabled:opacity-60 sm:shrink-0"
+                                >
+                                  {payingId === item.id ? "Memproses..." : "Bayar Sekarang"}
+                                </button>
+                              </div>
                             </div>
                           )}
 
