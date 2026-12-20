@@ -1,16 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { UserMinus, Trash2 } from 'lucide-react';
+import { UserMinus, Trash2, Search } from 'lucide-react';
 
 import AppDialog from '../../components/common/AppDialog';
+import Pagination from '../../components/common/Pagination';
 import {
   getUsers,
   deleteUser,
   removeUserRole
 } from '../../services/super-admin/superAdminService';
 
+const ROLE_OPTIONS = [
+  { value: '', label: 'Semua Role' },
+  { value: 'user', label: 'User' },
+  { value: 'admin_gunung', label: 'Admin Gunung' },
+  { value: 'admin_basecamp', label: 'Admin Basecamp' },
+  { value: 'super_admin', label: 'Super Admin' },
+];
+
 const KelolaAkun = () => {
 
   const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
 
   const [confirm, setConfirm] = useState({ open: false, title: '', message: '', action: null });
   const [confirmLoading, setConfirmLoading] = useState(false);
@@ -18,23 +32,70 @@ const KelolaAkun = () => {
 
   // 🔹 FETCH DATA USER
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    const timer = setTimeout(() => {
+      fetchUsers();
+    }, 300);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, roleFilter, page]);
 
   const fetchUsers = async () => {
     try {
 
-      const res = await getUsers();
+      setLoading(true);
 
-      console.log("USERS:", res.data);
+      const params = { page };
+      const keyword = search.trim();
 
-      setUsers(res.data.data.data || []);
+      if (keyword) params.search = keyword;
+      if (roleFilter) params.role = roleFilter;
+
+      const res = await getUsers(params);
+      const paginator = res.data?.data || {};
+
+      // halaman kosong karena data berkurang → mundur ke halaman terakhir
+      if (paginator.last_page && page > paginator.last_page) {
+        setPage(paginator.last_page);
+        return;
+      }
+
+      setUsers(paginator.data || []);
+      setMeta({
+        current_page: paginator.current_page,
+        last_page: paginator.last_page,
+        total: paginator.total,
+        from: paginator.from,
+        to: paginator.to,
+      });
 
     } catch (err) {
 
       console.log(err.response?.data);
+      setUsers([]);
+      setMeta(null);
+
+    } finally {
+
+      setLoading(false);
 
     }
+  };
+
+  const handleSearchChange = (e) => {
+    setSearch(e.target.value);
+    setPage(1);
+  };
+
+  const handleRoleChange = (e) => {
+    setRoleFilter(e.target.value);
+    setPage(1);
+  };
+
+  const resetFilters = () => {
+    setSearch('');
+    setRoleFilter('');
+    setPage(1);
   };
 
   // 🔹 DIALOG HELPERS
@@ -101,6 +162,8 @@ const KelolaAkun = () => {
     );
   };
 
+  const hasFilter = Boolean(search.trim() || roleFilter);
+
   return (
     <div className="relative space-y-6">
 
@@ -111,6 +174,49 @@ const KelolaAkun = () => {
           Kelola Akun
         </h1>
 
+      </div>
+
+      {/* FILTER */}
+      <div className="bg-white rounded-[30px] border border-gray-100 shadow-sm p-5">
+        <div className="flex flex-col md:flex-row gap-3">
+
+          <div className="relative flex-1">
+            <Search
+              size={18}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+            <input
+              type="text"
+              placeholder="Cari nama atau email..."
+              value={search}
+              onChange={handleSearchChange}
+              className="w-full pl-12 pr-4 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d] text-sm"
+            />
+          </div>
+
+          <select
+            value={roleFilter}
+            onChange={handleRoleChange}
+            className="px-5 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d] bg-white text-sm text-gray-700 md:w-56"
+          >
+            {ROLE_OPTIONS.map((role) => (
+              <option key={role.value} value={role.value}>
+                {role.label}
+              </option>
+            ))}
+          </select>
+
+          {hasFilter ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-5 py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-sm font-semibold text-gray-600 transition-colors"
+            >
+              Reset
+            </button>
+          ) : null}
+
+        </div>
       </div>
 
       {/* TABLE HEADER */}
@@ -132,7 +238,13 @@ const KelolaAkun = () => {
       {/* TABLE BODY */}
       <div className="space-y-4">
 
-        {users.length > 0 ? (
+        {loading ? (
+
+          <div className="text-center py-10 text-gray-400 italic">
+            Memuat...
+          </div>
+
+        ) : users.length > 0 ? (
 
           users.map((user) => (
 
@@ -196,12 +308,14 @@ const KelolaAkun = () => {
         ) : (
 
           <div className="text-center py-10 text-gray-400 italic">
-            Tidak ada data user.
+            {hasFilter ? 'Tidak ada user yang cocok dengan filter.' : 'Tidak ada data user.'}
           </div>
 
         )}
 
       </div>
+
+      <Pagination meta={meta} onPageChange={setPage} />
 
       <AppDialog
         open={confirm.open}

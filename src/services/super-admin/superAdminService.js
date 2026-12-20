@@ -20,8 +20,8 @@ export const rejectRequest = (id, data) =>
 
 
 // 🔹 USER MANAGEMENT
-export const getUsers = () =>
-  API.get("/super-admin/users");
+export const getUsers = (params = {}) =>
+  API.get("/super-admin/users", { params });
 
 export const deleteUser = (id) =>
   API.delete(`/super-admin/users/${id}`);
