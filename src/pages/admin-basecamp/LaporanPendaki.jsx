@@ -6,6 +6,7 @@ import {
   getReports,
   downloadReportPdf
 } from '../../services/admin-basecamp/adminBasecampService';
+import AppDialog from '../../components/common/AppDialog';
 
 const LaporanPendaki = () => {
 
@@ -20,6 +21,22 @@ const LaporanPendaki = () => {
   // FILTER
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+
+  // Dialog feedback
+  const [feedback, setFeedback] = useState({
+    open: false,
+    variant: 'success',
+    title: '',
+    message: ''
+  });
+
+  const showFeedback = (variant, title, message = '') => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
 
   // =========================
   // FETCH REPORTS
@@ -137,7 +154,11 @@ const LaporanPendaki = () => {
         console.log("PDF ERROR:", JSON.parse(text));
       }
 
-      alert("Gagal export PDF");
+      showFeedback(
+        'danger',
+        'Gagal export PDF',
+        'Laporan PDF gagal dibuat. Silakan coba lagi.'
+      );
     }
   };
 
@@ -350,6 +371,18 @@ const LaporanPendaki = () => {
         </button>
 
       </div>
+
+      {/* DIALOG FEEDBACK */}
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
     </div>
   );
 };

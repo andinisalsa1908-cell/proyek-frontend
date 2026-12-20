@@ -16,6 +16,7 @@ import {
   deletePeralatan,
 } from "../../services/admin-basecamp/adminBasecampService";
 import { storageUrl } from "../../services/media";
+import AppDialog from "../../components/common/AppDialog";
 
 const emptyForm = {
   id: null,
@@ -49,6 +50,27 @@ const KelolaPeralatan = () => {
     type: "",
     message: "",
   });
+
+  // Dialog konfirmasi hapus & feedback validasi
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    id: null,
+  });
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [feedback, setFeedback] = useState({
+    open: false,
+    variant: "success",
+    title: "",
+    message: "",
+  });
+
+  const showFeedback = (variant, title, message = "") => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
 
   // ================= FETCH DATA =================
   const fetchPeralatans = async () => {
@@ -147,12 +169,20 @@ const KelolaPeralatan = () => {
     e.preventDefault();
 
     if (!basecampId) {
-      alert("Basecamp tidak ditemukan");
+      showFeedback(
+        "danger",
+        "Basecamp tidak ditemukan",
+        "Data basecamp untuk akun ini tidak ditemukan."
+      );
       return;
     }
 
     if (!isEdit && !form.nama.trim()) {
-      alert("Nama peralatan wajib diisi");
+      showFeedback(
+        "danger",
+        "Data belum lengkap",
+        "Nama peralatan wajib diisi."
+      );
       return;
     }
 
@@ -248,18 +278,31 @@ const KelolaPeralatan = () => {
   };
 
   // ================= DELETE =================
-  const handleDelete = async (id) => {
+  const openDeleteConfirm = (id) => {
+    setConfirmDialog({ open: true, id });
+  };
 
-    if (!window.confirm("Yakin ingin menghapus peralatan ini?")) return;
+  const closeConfirm = () => {
+    if (confirmLoading) return;
+    setConfirmDialog({ open: false, id: null });
+  };
+
+  const runDelete = async () => {
+    const id = confirmDialog.id;
+    if (!id) return;
+
+    setConfirmLoading(true);
 
     try {
 
       await deletePeralatan(basecampId, id);
 
-      setNotif({
-        type: "success",
-        message: "Peralatan berhasil dihapus",
-      });
+      setConfirmDialog({ open: false, id: null });
+      showFeedback(
+        "success",
+        "Peralatan dihapus",
+        "Peralatan berhasil dihapus."
+      );
 
       await fetchPeralatans();
 
@@ -267,18 +310,17 @@ const KelolaPeralatan = () => {
 
       console.log(err?.response?.data || err);
 
-      setNotif({
-        type: "error",
-        message:
-          err?.response?.data?.message ||
-          "Gagal menghapus peralatan",
-      });
+      setConfirmDialog({ open: false, id: null });
+      showFeedback(
+        "danger",
+        "Gagal menghapus",
+        err?.response?.data?.message ||
+          "Gagal menghapus peralatan"
+      );
 
+    } finally {
+      setConfirmLoading(false);
     }
-
-    setTimeout(() => {
-      setNotif({ type: "", message: "" });
-    }, 3000);
   };
 
   // ================= FILTER SEARCH =================
@@ -469,7 +511,7 @@ const KelolaPeralatan = () => {
                   </button>
 
                   <button
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => openDeleteConfirm(item.id)}
                     className="text-red-500 hover:text-red-600 hover:scale-110 transition-transform"
                     title="Hapus Peralatan"
                   >
@@ -648,6 +690,31 @@ const KelolaPeralatan = () => {
         </div>
 
       )}
+
+      {/* DIALOG KONFIRMASI HAPUS */}
+      <AppDialog
+        open={confirmDialog.open}
+        variant="danger"
+        title="Hapus Peralatan"
+        message="Yakin ingin menghapus peralatan ini? Tindakan ini tidak bisa dibatalkan."
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        loading={confirmLoading}
+        onConfirm={runDelete}
+        onCancel={closeConfirm}
+      />
+
+      {/* DIALOG FEEDBACK */}
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
 
     </div>
   );

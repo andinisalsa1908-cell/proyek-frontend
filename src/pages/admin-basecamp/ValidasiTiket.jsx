@@ -25,6 +25,7 @@ import {
   cancelBooking
 } from '../../services/admin-basecamp/adminBasecampService';
 import { storageUrl } from '../../services/media';
+import AppDialog from '../../components/common/AppDialog';
 
 const QR_ELEMENT_ID = 'validasi-tiket-qr-reader';
 
@@ -86,7 +87,6 @@ const ValidasiTiket = () => {
   const [loading, setLoading] = useState(true);
   const [sudahCari, setSudahCari] = useState(false);
   const [processingId, setProcessingId] = useState(null);
-  const [notif, setNotif] = useState({ type: '', message: '' });
 
   const [scanOpen, setScanOpen] = useState(false);
   const [scanError, setScanError] = useState('');
@@ -96,12 +96,30 @@ const ValidasiTiket = () => {
   // Preview foto identitas ukuran besar
   const [previewFoto, setPreviewFoto] = useState(null);
 
+  // Dialog konfirmasi aksi & feedback hasil aksi
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    type: null,
+    tiket: null
+  });
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [reasonText, setReasonText] = useState('');
+  const [feedback, setFeedback] = useState({
+    open: false,
+    variant: 'success',
+    title: '',
+    message: ''
+  });
+
   const scannerRef = useRef(null);
   const scanSelesaiRef = useRef(false);
 
-  const showNotif = (type, message) => {
-    setNotif({ type, message });
-    setTimeout(() => setNotif({ type: '', message: '' }), 4000);
+  const showFeedback = (variant, title, message = '') => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
   };
 
   // =========================
@@ -122,8 +140,9 @@ const ValidasiTiket = () => {
       setVerifiedIds({});
     } catch (err) {
       setDataTiket([]);
-      showNotif(
-        'error',
+      showFeedback(
+        'danger',
+        'Gagal memuat data',
         ambilPesanError(err, 'Gagal mengambil data booking')
       );
     } finally {
@@ -240,75 +259,119 @@ const ValidasiTiket = () => {
   };
 
   // =========================
-  // AKSI (KONFIRMASI / CHECK-IN / CHECK-OUT)
+  // DIALOG KONFIRMASI AKSI
   // =========================
-  const jalankanAksi = async (tiket, aksi) => {
-    const konfirmasi = window.confirm(
-      aksi === 'confirm'
-        ? `Konfirmasi booking ${tiket.kode_booking}?`
-        : aksi === 'checkin'
-        ? `Check-in pendaki ${tiket.user?.name || '-'}?`
-        : `Check-out pendaki ${tiket.user?.name || '-'}?`
-    );
+  const openConfirm = (type, tiket) => {
+    setReasonText(type === 'cancel' ? 'Data pendaki tidak valid' : '');
+    setConfirmDialog({ open: true, type, tiket });
+  };
 
-    if (!konfirmasi) return;
+  const closeConfirm = () => {
+    if (confirmLoading) return;
+    setConfirmDialog({ open: false, type: null, tiket: null });
+    setReasonText('');
+  };
 
+  const getConfirmConfig = () => {
+    const tiket = confirmDialog.tiket;
+
+    if (!tiket) {
+      return {
+        title: '',
+        message: '',
+        variant: 'primary',
+        confirmLabel: 'Konfirmasi'
+      };
+    }
+
+    const kode = tiket.kode_booking || tiket.id;
+    const nama = tiket.user?.name || '-';
+
+    if (confirmDialog.type === 'confirm') {
+      return {
+        title: 'Konfirmasi Booking',
+        message: `Konfirmasi booking ${kode}?`,
+        variant: 'primary',
+        confirmLabel: 'Konfirmasi'
+      };
+    }
+
+    if (confirmDialog.type === 'checkin') {
+      return {
+        title: 'Konfirmasi Check-in',
+        message: `Check-in pendaki ${nama}?`,
+        variant: 'primary',
+        confirmLabel: 'Check-in'
+      };
+    }
+
+    if (confirmDialog.type === 'checkout') {
+      return {
+        title: 'Konfirmasi Check-out',
+        message: `Check-out pendaki ${nama}?`,
+        variant: 'danger',
+        confirmLabel: 'Check-out'
+      };
+    }
+
+    return {
+      title: 'Batalkan Tiket',
+      message: `Batalkan tiket ${kode} milik ${nama}?\n\nKuota dan stok peralatan akan dikembalikan.`,
+      variant: 'danger',
+      confirmLabel: 'Batalkan Tiket'
+    };
+  };
+
+  const submitConfirm = async () => {
+    const { type, tiket } = confirmDialog;
+    if (!type || !tiket) return;
+
+    setConfirmLoading(true);
     setProcessingId(tiket.id);
 
     try {
-      if (aksi === 'confirm') {
+      if (type === 'confirm') {
         await confirmBooking(tiket.id);
-        showNotif('success', 'Booking berhasil dikonfirmasi');
-      } else if (aksi === 'checkin') {
+        showFeedback(
+          'success',
+          'Booking Dikonfirmasi',
+          `Booking ${tiket.kode_booking || tiket.id} berhasil dikonfirmasi.`
+        );
+      } else if (type === 'checkin') {
         await checkinBooking(tiket.id);
-        showNotif('success', 'Check-in berhasil');
-      } else {
+        showFeedback(
+          'success',
+          'Check-in Berhasil',
+          `Pendaki ${tiket.user?.name || '-'} berhasil check-in.`
+        );
+      } else if (type === 'checkout') {
         await checkoutBooking(tiket.id);
-        showNotif('success', 'Checkout berhasil');
+        showFeedback(
+          'success',
+          'Check-out Berhasil',
+          `Pendaki ${tiket.user?.name || '-'} berhasil check-out.`
+        );
+      } else {
+        await cancelBooking(tiket.id, { alasan: reasonText.trim() });
+        showFeedback(
+          'success',
+          'Tiket Dibatalkan',
+          `Tiket ${tiket.kode_booking || tiket.id} berhasil dibatalkan.`
+        );
       }
 
+      setConfirmDialog({ open: false, type: null, tiket: null });
+      setReasonText('');
       await fetchBookings(inputCari.trim());
     } catch (err) {
-      showNotif(
-        'error',
+      setConfirmDialog({ open: false, type: null, tiket: null });
+      showFeedback(
+        'danger',
+        'Aksi gagal',
         ambilPesanError(err, 'Aksi gagal, silakan coba lagi')
       );
     } finally {
-      setProcessingId(null);
-    }
-  };
-
-  // =========================
-  // BATALKAN TIKET (data tidak valid)
-  // =========================
-  const batalkanTiket = async (tiket) => {
-    const konfirmasi = window.confirm(
-      `Batalkan tiket ${tiket.kode_booking} milik ${tiket.user?.name || '-'}?\n\nKuota dan stok peralatan akan dikembalikan.`
-    );
-
-    if (!konfirmasi) return;
-
-    const alasan = window.prompt(
-      'Alasan pembatalan (opsional):',
-      'Data pendaki tidak valid'
-    );
-
-    if (alasan === null) return; // user menekan Cancel
-
-    setProcessingId(tiket.id);
-
-    try {
-      await cancelBooking(tiket.id, { alasan });
-
-      showNotif('success', 'Tiket berhasil dibatalkan');
-
-      await fetchBookings(inputCari.trim());
-    } catch (err) {
-      showNotif(
-        'error',
-        ambilPesanError(err, 'Gagal membatalkan tiket')
-      );
-    } finally {
+      setConfirmLoading(false);
       setProcessingId(null);
     }
   };
@@ -365,7 +428,7 @@ const ValidasiTiket = () => {
     // Tombol batal untuk tiket yang datanya tidak valid.
     const tombolBatal = () => (
       <button
-        onClick={() => batalkanTiket(tiket)}
+        onClick={() => openConfirm('cancel', tiket)}
         disabled={sedangProses}
         className="border-2 border-red-500 text-red-600 hover:bg-red-50 font-black py-3 px-8 rounded-full text-sm shadow-sm transition-all active:scale-95 disabled:opacity-60 flex items-center gap-2"
       >
@@ -431,7 +494,7 @@ const ValidasiTiket = () => {
 
           <div className="flex flex-wrap justify-center gap-3">
             {tombol(
-              () => jalankanAksi(tiket, 'confirm'),
+              () => openConfirm('confirm', tiket),
               'bg-[#24426d] hover:bg-[#1b3150] text-white',
               <CheckCircle2 size={22} />,
               'KONFIRMASI BOOKING',
@@ -452,7 +515,7 @@ const ValidasiTiket = () => {
 
           <div className="flex flex-wrap justify-center gap-3">
             {tombol(
-              () => jalankanAksi(tiket, 'checkout'),
+              () => openConfirm('checkout', tiket),
               'bg-red-600 hover:bg-red-700 text-white',
               <LogOut size={22} />,
               'CHECKOUT PENDAKI'
@@ -467,7 +530,7 @@ const ValidasiTiket = () => {
       return (
         <div className="flex flex-wrap justify-center gap-3">
           {tombol(
-            () => jalankanAksi(tiket, 'checkin'),
+            () => openConfirm('checkin', tiket),
             'bg-[#24426d] hover:bg-[#1b3150] text-white',
             <CheckCircle2 size={22} />,
             'KONFIRMASI CHECK-IN'
@@ -502,17 +565,6 @@ const ValidasiTiket = () => {
           Muat Semua Booking
         </button>
       </div>
-
-      {/* NOTIF */}
-      {notif.message && (
-        <div
-          className={`px-5 py-4 rounded-2xl text-white font-medium shadow-md ${
-            notif.type === 'success' ? 'bg-green-500' : 'bg-red-500'
-          }`}
-        >
-          {notif.message}
-        </div>
-      )}
 
       {/* SEARCH */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 mb-6">
@@ -922,6 +974,47 @@ const ValidasiTiket = () => {
           </div>
         </div>
       )}
+
+      {/* DIALOG KONFIRMASI AKSI */}
+      <AppDialog
+        open={confirmDialog.open}
+        variant={getConfirmConfig().variant}
+        title={getConfirmConfig().title}
+        message={getConfirmConfig().message}
+        confirmLabel={getConfirmConfig().confirmLabel}
+        cancelLabel="Batal"
+        loading={confirmLoading}
+        onConfirm={submitConfirm}
+        onCancel={closeConfirm}
+      >
+        {confirmDialog.type === 'cancel' && (
+          <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500">
+              Alasan Pembatalan (opsional)
+            </label>
+
+            <textarea
+              rows={3}
+              value={reasonText}
+              onChange={(e) => setReasonText(e.target.value)}
+              placeholder="Tulis alasan pembatalan..."
+              className="w-full p-3 rounded-2xl border border-gray-200 outline-none focus:border-[#24426d] resize-none text-sm"
+            />
+          </div>
+        )}
+      </AppDialog>
+
+      {/* DIALOG FEEDBACK */}
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
     </div>
   );
 };

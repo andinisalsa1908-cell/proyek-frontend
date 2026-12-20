@@ -17,6 +17,7 @@ import {
   checkoutBooking,
   cancelBooking
 } from '../../services/admin-basecamp/adminBasecampService';
+import AppDialog from '../../components/common/AppDialog';
 
 const ambilPesanError = (err, fallback) => {
   const data = err?.response?.data;
@@ -34,6 +35,21 @@ const KelolaPendaki = () => {
   const [daftarPendaki, setDaftarPendaki] = useState([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState(null);
+
+  // 🔹 DIALOG
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    type: null,
+    item: null
+  });
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [reasonText, setReasonText] = useState('');
+  const [feedback, setFeedback] = useState({
+    open: false,
+    variant: 'success',
+    title: '',
+    message: ''
+  });
 
   // 🔹 FILTER
   const [searchTerm, setSearchTerm] = useState('');
@@ -67,72 +83,132 @@ const KelolaPendaki = () => {
   };
 
   // =========================
-  // AKSI
+  // DIALOG KONFIRMASI AKSI
   // =========================
-  const handleAction = async (id, aksi) => {
-
-    const label = {
-      confirm: 'Konfirmasi booking pendaki ini?',
-      checkin: 'Check-in pendaki ini?',
-      checkout: 'Checkout pendaki ini?'
-    }[aksi];
-
-    if (!window.confirm(label)) return;
-
-    setProcessingId(id);
-
-    try {
-
-      if (aksi === 'confirm') {
-        await confirmBooking(id);
-        alert("Berhasil konfirmasi booking");
-      } else if (aksi === 'checkin') {
-        await checkinBooking(id);
-        alert("Berhasil check-in");
-      } else {
-        await checkoutBooking(id);
-        alert("Berhasil checkout");
-      }
-
-      await fetchBookings();
-
-    } catch (err) {
-
-      console.log(err.response?.data);
-
-      alert(ambilPesanError(err, "Aksi gagal"));
-    } finally {
-      setProcessingId(null);
-    }
+  const showFeedback = (variant, title, message = '') => {
+    setFeedback({ open: true, variant, title, message });
   };
 
-  // =========================
-  // BATALKAN TIKET
-  // =========================
-  const batalkanPendaki = async (item) => {
-    const konfirmasi = window.confirm(
-      `Batalkan tiket ${item.kode_booking || item.id} milik ${item.user?.name || '-'}?\n\nKuota dan stok peralatan akan dikembalikan.`
-    );
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
 
-    if (!konfirmasi) return;
+  const openConfirm = (type, item) => {
+    setReasonText(type === 'cancel' ? 'Data pendaki tidak valid' : '');
+    setConfirmDialog({ open: true, type, item });
+  };
 
-    const alasan = window.prompt(
-      'Alasan pembatalan (opsional):',
-      'Data pendaki tidak valid'
-    );
+  const closeConfirm = () => {
+    if (confirmLoading) return;
+    setConfirmDialog({ open: false, type: null, item: null });
+    setReasonText('');
+  };
 
-    if (alasan === null) return;
+  const getConfirmConfig = () => {
+    const item = confirmDialog.item;
 
+    if (!item) {
+      return {
+        title: '',
+        message: '',
+        variant: 'primary',
+        confirmLabel: 'Konfirmasi'
+      };
+    }
+
+    const kode = item.kode_booking || item.id;
+    const nama = item.user?.name || '-';
+
+    if (confirmDialog.type === 'confirm') {
+      return {
+        title: 'Konfirmasi Booking',
+        message: `Konfirmasi booking ${kode} milik ${nama}?`,
+        variant: 'primary',
+        confirmLabel: 'Konfirmasi'
+      };
+    }
+
+    if (confirmDialog.type === 'checkin') {
+      return {
+        title: 'Konfirmasi Check-in',
+        message: `Check-in pendaki ${nama}?`,
+        variant: 'primary',
+        confirmLabel: 'Check-in'
+      };
+    }
+
+    if (confirmDialog.type === 'checkout') {
+      return {
+        title: 'Konfirmasi Check-out',
+        message: `Check-out pendaki ${nama}?`,
+        variant: 'danger',
+        confirmLabel: 'Check-out'
+      };
+    }
+
+    return {
+      title: 'Batalkan Tiket',
+      message: `Batalkan tiket ${kode} milik ${nama}?\n\nKuota dan stok peralatan akan dikembalikan.`,
+      variant: 'danger',
+      confirmLabel: 'Batalkan Tiket'
+    };
+  };
+
+  const submitConfirm = async () => {
+    const { type, item } = confirmDialog;
+    if (!type || !item) return;
+
+    setConfirmLoading(true);
     setProcessingId(item.id);
 
     try {
-      await cancelBooking(item.id, { alasan });
-      alert('Tiket berhasil dibatalkan');
+
+      if (type === 'confirm') {
+        await confirmBooking(item.id);
+        showFeedback(
+          'success',
+          'Booking Dikonfirmasi',
+          `Booking ${item.kode_booking || item.id} berhasil dikonfirmasi.`
+        );
+      } else if (type === 'checkin') {
+        await checkinBooking(item.id);
+        showFeedback(
+          'success',
+          'Check-in Berhasil',
+          `Pendaki ${item.user?.name || '-'} berhasil check-in.`
+        );
+      } else if (type === 'checkout') {
+        await checkoutBooking(item.id);
+        showFeedback(
+          'success',
+          'Check-out Berhasil',
+          `Pendaki ${item.user?.name || '-'} berhasil check-out.`
+        );
+      } else {
+        await cancelBooking(item.id, { alasan: reasonText.trim() });
+        showFeedback(
+          'success',
+          'Tiket Dibatalkan',
+          `Tiket ${item.kode_booking || item.id} berhasil dibatalkan.`
+        );
+      }
+
+      setConfirmDialog({ open: false, type: null, item: null });
+      setReasonText('');
       await fetchBookings();
+
     } catch (err) {
+
       console.log(err.response?.data);
-      alert(ambilPesanError(err, 'Gagal membatalkan tiket'));
+
+      setConfirmDialog({ open: false, type: null, item: null });
+      showFeedback(
+        'danger',
+        'Aksi gagal',
+        ambilPesanError(err, 'Aksi gagal')
+      );
     } finally {
+      setConfirmLoading(false);
       setProcessingId(null);
     }
   };
@@ -205,7 +281,7 @@ const KelolaPendaki = () => {
     // Tombol batal (untuk tiket yang datanya tidak valid).
     const tombolBatal = (
       <button
-        onClick={() => batalkanPendaki(item)}
+        onClick={() => openConfirm('cancel', item)}
         className="text-red-500 hover:scale-110"
         title="Batalkan tiket"
       >
@@ -218,7 +294,7 @@ const KelolaPendaki = () => {
       return (
         <>
           <button
-            onClick={() => handleAction(item.id, 'confirm')}
+            onClick={() => openConfirm('confirm', item)}
             className="text-blue-600 hover:scale-110"
             title="Konfirmasi booking"
           >
@@ -246,7 +322,7 @@ const KelolaPendaki = () => {
       return (
         <>
           <button
-            onClick={() => handleAction(item.id, 'checkout')}
+            onClick={() => openConfirm('checkout', item)}
             className="text-red-600 hover:scale-110"
             title="Checkout pendaki"
           >
@@ -262,7 +338,7 @@ const KelolaPendaki = () => {
       return (
         <>
           <button
-            onClick={() => handleAction(item.id, 'checkin')}
+            onClick={() => openConfirm('checkin', item)}
             className="text-green-600 hover:scale-110"
             title="Check-in pendaki"
           >
@@ -414,6 +490,47 @@ const KelolaPendaki = () => {
           )}
         </div>
       </div>
+
+      {/* DIALOG KONFIRMASI AKSI */}
+      <AppDialog
+        open={confirmDialog.open}
+        variant={getConfirmConfig().variant}
+        title={getConfirmConfig().title}
+        message={getConfirmConfig().message}
+        confirmLabel={getConfirmConfig().confirmLabel}
+        cancelLabel="Batal"
+        loading={confirmLoading}
+        onConfirm={submitConfirm}
+        onCancel={closeConfirm}
+      >
+        {confirmDialog.type === 'cancel' && (
+          <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500">
+              Alasan Pembatalan (opsional)
+            </label>
+
+            <textarea
+              rows={3}
+              value={reasonText}
+              onChange={(e) => setReasonText(e.target.value)}
+              placeholder="Tulis alasan pembatalan..."
+              className="w-full p-3 rounded-2xl border border-gray-200 outline-none focus:border-[#24426d] resize-none text-sm"
+            />
+          </div>
+        )}
+      </AppDialog>
+
+      {/* DIALOG FEEDBACK */}
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
     </div>
   );
 };

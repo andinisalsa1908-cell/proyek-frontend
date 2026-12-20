@@ -9,6 +9,7 @@ import {
   getBasecamp,
   updateHargaTiket,
 } from "../../services/admin-basecamp/adminBasecampService";
+import AppDialog from "../../components/common/AppDialog";
 
 const emptyKuotaForm = {
   id: null,
@@ -59,9 +60,30 @@ const PengaturanKuotaJalur = () => {
 
   const [notif, setNotif] = useState({ type: "", message: "" });
 
+  // Dialog konfirmasi hapus kuota & feedback hasilnya
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    item: null,
+  });
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [feedback, setFeedback] = useState({
+    open: false,
+    variant: "success",
+    title: "",
+    message: "",
+  });
+
   const showNotif = (type, message) => {
     setNotif({ type, message });
     setTimeout(() => setNotif({ type: "", message: "" }), 3000);
+  };
+
+  const showFeedback = (variant, title, message = "") => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
   };
 
   // ================= FETCH DATA =================
@@ -191,27 +213,51 @@ const PengaturanKuotaJalur = () => {
   };
 
   // ================= DELETE KUOTA =================
-  const handleDelete = async (item) => {
-    if (!window.confirm(`Hapus kuota tanggal ${formatTanggal(item.tanggal)}?`)) {
-      return;
-    }
+  const openDeleteConfirm = (item) => {
+    setConfirmDialog({ open: true, item });
+  };
+
+  const closeConfirm = () => {
+    if (confirmLoading) return;
+    setConfirmDialog({ open: false, item: null });
+  };
+
+  const runDelete = async () => {
+    const item = confirmDialog.item;
+    if (!item) return;
 
     const idBasecamp = basecampId || basecamp?.id;
 
     if (!idBasecamp) {
-      showNotif("error", "Basecamp untuk akun ini tidak ditemukan");
+      setConfirmDialog({ open: false, item: null });
+      showFeedback(
+        "danger",
+        "Basecamp tidak ditemukan",
+        "Basecamp untuk akun ini tidak ditemukan."
+      );
       return;
     }
 
+    setConfirmLoading(true);
+
     try {
       await deleteKuota(idBasecamp, item.id);
-      showNotif("success", "Kuota berhasil dihapus");
+      setConfirmDialog({ open: false, item: null });
+      showFeedback(
+        "success",
+        "Kuota dihapus",
+        `Kuota tanggal ${formatTanggal(item.tanggal)} berhasil dihapus.`
+      );
       fetchData();
     } catch (err) {
-      showNotif(
-        "error",
+      setConfirmDialog({ open: false, item: null });
+      showFeedback(
+        "danger",
+        "Gagal menghapus",
         ambilPesanError(err, "Gagal menghapus kuota")
       );
+    } finally {
+      setConfirmLoading(false);
     }
   };
 
@@ -388,7 +434,7 @@ const PengaturanKuotaJalur = () => {
                     </button>
 
                     <button
-                      onClick={() => handleDelete(item)}
+                      onClick={() => openDeleteConfirm(item)}
                       className="text-red-500 hover:text-red-600"
                       title="Hapus Kuota"
                     >
@@ -473,6 +519,37 @@ const PengaturanKuotaJalur = () => {
           </div>
         </div>
       )}
+
+      {/* DIALOG KONFIRMASI HAPUS KUOTA */}
+      <AppDialog
+        open={confirmDialog.open}
+        variant="danger"
+        title="Hapus Kuota"
+        message={
+          confirmDialog.item
+            ? `Hapus kuota tanggal ${formatTanggal(
+                confirmDialog.item.tanggal
+              )}?`
+            : ""
+        }
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        loading={confirmLoading}
+        onConfirm={runDelete}
+        onCancel={closeConfirm}
+      />
+
+      {/* DIALOG FEEDBACK */}
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
     </div>
   );
 };
