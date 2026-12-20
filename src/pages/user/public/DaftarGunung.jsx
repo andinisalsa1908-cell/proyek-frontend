@@ -228,7 +228,7 @@ export default function DaftarGunung() {
             </div>
           )}
 
-          <div className="home-reveal relative z-40 mb-8 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.25)] md:p-4">
+          <div className="home-reveal relative z-30 mb-8 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.25)] md:p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <div className="relative w-full md:flex-1">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
