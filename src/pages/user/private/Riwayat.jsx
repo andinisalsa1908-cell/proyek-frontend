@@ -369,7 +369,7 @@ export default function Riwayat() {
             </p>
           </div>
 
-          <div className="home-reveal flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm sm:flex-row">
+          <div className="home-reveal flex flex-col gap-2 sm:flex-row">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
               return (
@@ -398,7 +398,7 @@ export default function Riwayat() {
           </div>
 
           {activeTab === "pemesanan" && (
-            <div className="home-reveal overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_-24px_rgba(15,23,42,0.3)]">
+            <div className="home-reveal">
               <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#244275]/[0.07] text-[#244275]">
@@ -592,7 +592,7 @@ export default function Riwayat() {
           )}
 
           {activeTab === "pendaftaran" && (
-            <div className="home-reveal overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_-24px_rgba(15,23,42,0.3)]">
+            <div className="home-reveal">
               <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#244275]/[0.07] text-[#244275]">
