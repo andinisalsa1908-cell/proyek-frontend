@@ -10,6 +10,19 @@ import {
 import {
   getActivityLogs
 } from '../../services/super-admin/superAdminService';
+import Pagination from '../../components/common/Pagination';
+
+const MODULES = [
+  { value: 'admin_request', label: 'Admin Request' },
+];
+
+const MODULE_LABELS = {
+  admin_request: 'Admin Request',
+  booking: 'Booking',
+  request: 'Request',
+  user: 'User',
+  jalur: 'Jalur',
+};
 
 const ActivityLog = () => {
 
@@ -21,6 +34,8 @@ const ActivityLog = () => {
 
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
 
   // =========================
   // FETCH LOGS
@@ -31,15 +46,40 @@ const ActivityLog = () => {
 
       setLoading(true);
 
-      const res = await getActivityLogs(moduleFilter);
+      const params = { page };
+      const keyword = search.trim();
 
-      console.log("ACTIVITY LOGS:", res.data);
+      if (keyword) params.search = keyword;
+      if (moduleFilter) params.module = moduleFilter;
 
-      setLogs(res.data.data.data || []);
+      const res = await getActivityLogs(params);
+      const payload = res.data?.data;
+
+      if (payload && Array.isArray(payload.data)) {
+
+        if (payload.last_page && page > payload.last_page) {
+          setPage(payload.last_page);
+          return;
+        }
+
+        setLogs(payload.data);
+        setMeta({
+          current_page: payload.current_page,
+          last_page: payload.last_page,
+          total: payload.total,
+          from: payload.from,
+          to: payload.to,
+        });
+      } else {
+        setLogs(Array.isArray(payload) ? payload : []);
+        setMeta(null);
+      }
 
     } catch (err) {
 
       console.log(err.response?.data);
+      setLogs([]);
+      setMeta(null);
 
     } finally {
 
@@ -49,22 +89,29 @@ const ActivityLog = () => {
   };
 
   useEffect(() => {
-    fetchLogs();
-  }, [moduleFilter]);
+    const timer = setTimeout(() => {
+      fetchLogs();
+    }, 300);
 
-  // =========================
-  // FILTER SEARCH
-  // =========================
-  const filteredLogs = logs.filter((item) => {
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, moduleFilter, page]);
 
-    const keyword = search.toLowerCase();
+  const handleSearchChange = (e) => {
+    setSearch(e.target.value);
+    setPage(1);
+  };
 
-    return (
-      item.description?.toLowerCase().includes(keyword) ||
-      item.module?.toLowerCase().includes(keyword) ||
-      item.user?.name?.toLowerCase().includes(keyword)
-    );
-  });
+  const handleModuleChange = (e) => {
+    setModuleFilter(e.target.value);
+    setPage(1);
+  };
+
+  const resetFilters = () => {
+    setSearch('');
+    setModuleFilter('');
+    setPage(1);
+  };
 
   // =========================
   // BADGE COLOR
@@ -72,6 +119,9 @@ const ActivityLog = () => {
   const getBadgeColor = (module) => {
 
     switch (module) {
+
+      case 'admin_request':
+        return 'bg-yellow-100 text-yellow-700';
 
       case 'booking':
         return 'bg-blue-100 text-blue-700';
@@ -89,6 +139,23 @@ const ActivityLog = () => {
         return 'bg-gray-100 text-gray-700';
     }
   };
+
+  const getActionColor = (action) => {
+
+    switch (action) {
+
+      case 'approve':
+        return 'bg-green-100 text-green-700';
+
+      case 'reject':
+        return 'bg-red-100 text-red-700';
+
+      default:
+        return 'bg-gray-100 text-gray-600';
+    }
+  };
+
+  const hasFilter = Boolean(search.trim() || moduleFilter);
 
   return (
     <div className="space-y-6 p-2">
@@ -108,7 +175,8 @@ const ActivityLog = () => {
 
         <button
           onClick={fetchLogs}
-          className="bg-[#24426d] text-white px-5 py-3 rounded-full flex items-center gap-2 hover:bg-[#1a3152] transition-all"
+          disabled={loading}
+          className="bg-[#24426d] text-white px-5 py-3 rounded-full flex items-center gap-2 hover:bg-[#1a3152] transition-all disabled:opacity-50"
         >
           <RefreshCcw size={18} />
           Refresh
@@ -129,9 +197,9 @@ const ActivityLog = () => {
 
           <input
             type="text"
-            placeholder="Cari activity..."
+            placeholder="Cari aktivitas, user, atau email..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={handleSearchChange}
             className="w-full pl-12 pr-4 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d]"
           />
 
@@ -147,17 +215,28 @@ const ActivityLog = () => {
 
           <select
             value={moduleFilter}
-            onChange={(e) => setModuleFilter(e.target.value)}
+            onChange={handleModuleChange}
             className="pl-12 pr-10 py-3 rounded-full border border-gray-200 outline-none focus:border-[#24426d] bg-white"
           >
             <option value="">Semua Module</option>
-            <option value="booking">Booking</option>
-            <option value="request">Request</option>
-            <option value="user">User</option>
-            <option value="jalur">Jalur</option>
+            {MODULES.map((module) => (
+              <option key={module.value} value={module.value}>
+                {module.label}
+              </option>
+            ))}
           </select>
 
         </div>
+
+        {hasFilter ? (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="px-5 py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-sm font-semibold text-gray-600 transition-colors"
+          >
+            Reset
+          </button>
+        ) : null}
 
       </div>
 
@@ -184,7 +263,7 @@ const ActivityLog = () => {
           </div>
 
           <div className="font-bold text-[#24426d] text-center">
-            Status
+            Aksi
           </div>
 
         </div>
@@ -198,9 +277,9 @@ const ActivityLog = () => {
               Loading...
             </div>
 
-          ) : filteredLogs.length > 0 ? (
+          ) : logs.length > 0 ? (
 
-            filteredLogs.map((item) => (
+            logs.map((item) => (
 
               <div
                 key={item.id}
@@ -232,8 +311,11 @@ const ActivityLog = () => {
                 {/* MODULE */}
                 <div className="text-center">
 
-                  <span className={`px-4 py-1 rounded-full text-xs font-bold uppercase ${getBadgeColor(item.module)}`}>
-                    {item.module}
+                  <span
+                    className={`px-4 py-1 rounded-full text-xs font-bold ${getBadgeColor(item.module)}`}
+                    title={item.module}
+                  >
+                    {MODULE_LABELS[item.module] || item.module || '-'}
                   </span>
 
                 </div>
@@ -245,14 +327,16 @@ const ActivityLog = () => {
 
                 {/* DATE */}
                 <div className="text-center text-gray-500 text-sm">
-                  {new Date(item.created_at).toLocaleString()}
+                  {new Date(item.created_at).toLocaleString('id-ID')}
                 </div>
 
-                {/* STATUS */}
+                {/* ACTION */}
                 <div className="flex justify-center">
 
-                  <span className="bg-green-100 text-green-700 px-4 py-1 rounded-full text-xs font-bold uppercase">
-                    Success
+                  <span
+                    className={`px-4 py-1 rounded-full text-xs font-bold uppercase ${getActionColor(item.action)}`}
+                  >
+                    {item.action || '-'}
                   </span>
 
                 </div>
@@ -264,7 +348,9 @@ const ActivityLog = () => {
           ) : (
 
             <div className="py-20 text-center text-gray-400 italic">
-              Tidak ada activity log.
+              {hasFilter
+                ? 'Tidak ada activity log yang cocok dengan filter.'
+                : 'Tidak ada activity log.'}
             </div>
 
           )}
@@ -272,6 +358,8 @@ const ActivityLog = () => {
         </div>
 
       </div>
+
+      <Pagination meta={meta} onPageChange={setPage} />
 
     </div>
   );

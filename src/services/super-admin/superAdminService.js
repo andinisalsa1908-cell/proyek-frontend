@@ -58,5 +58,5 @@ export const deletePromo = (id) =>
 
 
 // 🔹 ACTIVITY LOG
-export const getActivityLogs = () =>
-  API.get("/super-admin/activity-logs");
+export const getActivityLogs = (params = {}) =>
+  API.get("/super-admin/activity-logs", { params });
