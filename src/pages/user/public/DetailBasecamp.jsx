@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
+import { ArrowRight, MapPin, ShieldCheck, Tag } from "lucide-react";
 import Navbar from "../../../components/user/navbar";
-import {
-  getBasecampDetail,
-} from "../../../services/user/basecampService";
+import { getBasecampDetail } from "../../../services/user/basecampService";
 import { getPromos } from "../../../services/user/promoService";
 
 const extractItem = (res) =>
@@ -24,6 +22,38 @@ const resolveImage = (value, fallback) => {
   }
 };
 
+const useRevealOnScroll = (deps = []) => {
+  useEffect(() => {
+    const nodes = document.querySelectorAll(".home-reveal");
+    if (!nodes.length) return undefined;
+
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (prefersReduced || !("IntersectionObserver" in window)) {
+      nodes.forEach((node) => node.classList.add("is-visible"));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -30px 0px" }
+    );
+
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+};
+
 export default function DetailBasecamp() {
   const { id, basecampId } = useParams();
   const navigate = useNavigate();
@@ -33,6 +63,8 @@ export default function DetailBasecamp() {
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useRevealOnScroll([loading, error, promos.length]);
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -77,8 +109,7 @@ export default function DetailBasecamp() {
     const filtered = promos.filter((p) => {
       const pGunung =
         p.gunung_id ?? p.gunungId ?? p.mountain_id ?? p.gunung?.id;
-      const pBasecamp =
-        p.basecamp_id ?? p.basecampId ?? p.basecamp?.id;
+      const pBasecamp = p.basecamp_id ?? p.basecampId ?? p.basecamp?.id;
       if (pBasecamp && String(pBasecamp) === String(basecampId)) return true;
       if (pGunung && String(pGunung) === String(gunungId)) return true;
       return false;
@@ -88,11 +119,19 @@ export default function DetailBasecamp() {
 
   if (loading) {
     return (
-      <div className="bg-[#f8fafc] min-h-screen">
+      <div className="min-h-screen bg-[#f6f8fb] pb-16">
         <Navbar />
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-          <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-slate-200 text-slate-500">
-            Memuat detail basecamp...
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+          <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+            <div className="h-[340px] animate-pulse bg-slate-200 sm:h-[420px]" />
+            <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-3">
+              <div className="space-y-3 lg:col-span-2">
+                <div className="h-4 w-28 animate-pulse rounded bg-slate-200" />
+                <div className="h-10 w-2/3 animate-pulse rounded bg-slate-200" />
+                <div className="h-24 w-full animate-pulse rounded-2xl bg-slate-100" />
+              </div>
+              <div className="h-64 animate-pulse rounded-2xl bg-slate-100" />
+            </div>
           </div>
         </div>
       </div>
@@ -101,11 +140,17 @@ export default function DetailBasecamp() {
 
   if (error || !basecamp) {
     return (
-      <div className="bg-[#f8fafc] min-h-screen">
+      <div className="min-h-screen bg-[#f6f8fb] pb-16">
         <Navbar />
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-          <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-slate-200">
-            <p className="text-red-500">{error || "Data basecamp tidak ditemukan."}</p>
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+            <p className="text-sm font-semibold text-red-500">{error || "Data basecamp tidak ditemukan."}</p>
+            <Link
+              to={`/gunung/${id}`}
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-[#244275] hover:bg-slate-50"
+            >
+              Kembali ke detail gunung
+            </Link>
           </div>
         </div>
       </div>
@@ -123,155 +168,199 @@ export default function DetailBasecamp() {
   const gunungNama = basecamp.gunung?.nama || basecamp.nama_gunung || "";
 
   return (
-    <div className="bg-[#f8fafc] min-h-screen pb-16">
+    <div className="min-h-screen bg-[#f6f8fb] pb-16">
       <Navbar />
 
-      {/* HERO: foto basecamp (opacity < 100) + info kiri + CTA pemesanan kanan */}
-      <section className="relative overflow-hidden">
+      {/* HERO */}
+      <section className="relative overflow-hidden bg-[#1a325a]">
         <img
           src={image}
           alt={nama}
-          className="absolute inset-0 w-full h-full object-cover opacity-60"
+          className="absolute inset-0 h-full w-full object-cover opacity-55"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#244275]/85 via-[#244275]/55 to-[#244275]/35"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-[#162f57]/90 via-[#1f3f70]/65 to-[#244275]/35" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#12284a]/70 via-transparent to-[#12284a]/10" />
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-10">
-            <div className="grid lg:grid-cols-3 gap-6 items-start">
-              {/* KIRI: nama & deskripsi */}
-              <div className="lg:col-span-2 text-white space-y-4">
-                {gunungNama ? (
-                  <span className="inline-block bg-white/15 backdrop-blur-sm border border-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full">
-                    {gunungNama}
-                  </span>
-                ) : null}
-                <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">{nama}</h1>
-                <p className="text-blue-100 text-sm md:text-base">{lokasi}</p>
+        <div className="relative z-10 mx-auto max-w-6xl px-4 pb-10 pt-10 sm:px-6 sm:pb-14 sm:pt-14">
+          <div className="grid items-start gap-6 lg:grid-cols-3">
+            <div className="home-reveal lg:col-span-2">
+              {gunungNama ? (
+                <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                  {gunungNama}
+                </span>
+              ) : null}
 
-                <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-5 md:p-6 max-w-2xl">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-blue-100 mb-2">Tentang Basecamp</h2>
-                  <p className="text-sm md:text-base text-white/95 leading-relaxed whitespace-pre-line">
-                    {deskripsi}
-                  </p>
-                  {harga !== null && harga !== undefined && harga !== "" ? (
-                    <p className="mt-4 text-sm">
-                      <span className="text-blue-100">Harga tiket: </span>
-                      <span className="font-bold text-[#f3e03b]">
-                        Rp {Number(harga).toLocaleString("id-ID")}
-                      </span>
-                    </p>
-                  ) : null}
-                </div>
-              </div>
+              <p className="mt-5 inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#f3e03b]">
+                <span className="h-px w-8 bg-[#f3e03b]/70" />
+                Basecamp Pendakian
+              </p>
 
-              {/* KANAN: CTA pemesanan */}
-              <div className="lg:col-span-1">
-                <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-6 space-y-4 lg:sticky lg:top-24">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pemesanan</p>
-                    <h3 className="text-lg font-bold text-[#244275]">Pesan Tiket Basecamp</h3>
+              <h1 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">
+                {nama}
+              </h1>
+
+              <p className="mt-4 inline-flex items-center gap-2 text-sm text-blue-100/90 sm:text-base">
+                <MapPin size={16} className="shrink-0 text-[#f3e03b]" />
+                {lokasi}
+              </p>
+
+              <div className="mt-8 max-w-2xl rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur-md sm:p-7">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-100/80">
+                  Tentang Basecamp
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-white/90 whitespace-pre-line sm:text-[15px]">
+                  {deskripsi}
+                </p>
+                {harga !== null && harga !== undefined && harga !== "" ? (
+                  <div className="mt-5 inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
+                    <span className="text-xs text-blue-100/80">Harga tiket</span>
+                    <span className="text-base font-extrabold text-[#f3e03b]">
+                      Rp {Number(harga).toLocaleString("id-ID")}
+                    </span>
+                    <span className="text-xs text-blue-100/70">/ orang</span>
                   </div>
+                ) : null}
+              </div>
+            </div>
 
-                  {harga !== null && harga !== undefined && harga !== "" ? (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                      <p className="text-xs text-slate-500">Harga tiket</p>
-                      <p className="text-2xl font-extrabold text-[#244275]">
-                        Rp {Number(harga).toLocaleString("id-ID")}
-                        <span className="text-xs font-normal text-slate-400"> / orang</span>
-                      </p>
-                    </div>
-                  ) : null}
+            {/* CTA */}
+            <div className="home-reveal lg:col-span-1" style={{ "--reveal-delay": "100ms" }}>
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_20px_50px_-25px_rgba(15,23,42,0.45)] lg:sticky lg:top-24">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                  Pemesanan
+                </p>
+                <h3 className="mt-2 text-xl font-black tracking-tight text-[#1a325a]">
+                  Pesan tiket pendakian
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Isi jadwal, data diri, dan kartu identitas pendaki pada halaman pemesanan.
+                </p>
 
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Isi jadwal pendakian, data diri, dan kartu identitas setiap pendaki
-                    pada halaman pemesanan.
-                  </p>
+                {harga !== null && harga !== undefined && harga !== "" ? (
+                  <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <p className="text-xs font-medium text-slate-500">Harga tiket</p>
+                    <p className="mt-1 text-2xl font-black tracking-tight text-[#244275]">
+                      Rp {Number(harga).toLocaleString("id-ID")}
+                      <span className="ml-1 text-xs font-medium text-slate-500">/ orang</span>
+                    </p>
+                  </div>
+                ) : null}
 
+                <div className="mt-5 space-y-3">
                   {isLoggedIn ? (
                     <button
                       type="button"
                       onClick={() => navigate(`/gunung/${id}/basecamp/${basecampId}/booking`)}
-                      className="w-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-3 px-4 rounded-xl shadow-sm transition-all"
+                      className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#244275] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1a325a]"
                     >
                       Pesan Tiket Sekarang
+                      <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
                     </button>
                   ) : (
-                    <div className="space-y-3">
+                    <>
                       <p className="text-sm text-slate-600">
-                        Silakan login terlebih dahulu untuk melakukan pemesanan.
+                        Login terlebih dahulu untuk melakukan pemesanan tiket.
                       </p>
                       <Link
                         to="/login"
-                        className="w-full block text-center bg-[#244275] hover:bg-[#1a325a] text-white text-sm font-bold py-3 px-4 rounded-xl transition-all"
+                        className="inline-flex w-full items-center justify-center rounded-xl bg-[#244275] px-4 py-3.5 text-sm font-bold text-white transition-all duration-300 hover:bg-[#1a325a]"
                       >
                         Login untuk Booking
                       </Link>
-                    </div>
+                    </>
                   )}
+                </div>
 
-                  <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500 leading-relaxed">
-                    <ShieldCheck size={16} className="text-[#244275] shrink-0 mt-0.5" />
-                    Data pendaki dan kartu identitas akan diisi pada halaman pemesanan.
-                  </div>
+                <div className="mt-5 flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-500">
+                  <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#244275]" />
+                  <span>Data pendaki dan kartu identitas akan diverifikasi pada proses pemesanan.</span>
                 </div>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* PROMO TERKAIT */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 mt-8">
-          <div className="flex items-end justify-between gap-4 mb-4">
-            <div>
-              <h2 className="text-xl md:text-2xl font-extrabold text-[#244275]">Promo Terkait</h2>
-              <p className="text-sm text-slate-500">Penawaran dan promo yang tersedia</p>
-            </div>
+      {/* PROMO TERKAIT */}
+      <section className="mx-auto mt-12 max-w-6xl px-4 sm:px-6">
+        <div className="home-reveal mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#244275]/70">
+              <span className="h-px w-8 bg-[#244275]/30" />
+              Promo
+            </p>
+            <h2 className="text-2xl font-black tracking-tight text-[#1a325a] sm:text-3xl">
+              Promo terkait
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Penawaran yang bisa kamu manfaatkan untuk pendakian ini.
+            </p>
           </div>
+        </div>
 
-          {relatedPromos.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 shadow-sm">
-              Belum ada promo terkait saat ini.
+        {relatedPromos.length === 0 ? (
+          <div className="home-reveal rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#244275]/[0.06] text-[#244275]">
+              <Tag size={20} />
             </div>
-          ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {relatedPromos.map((promo, idx) => {
-                const title = promo.judul || promo.title || promo.nama || "Promo";
-                const desc = promo.deskripsi || promo.description || "";
-                const code = promo.kode || promo.code || promo.kode_promo;
-                const valid = promo.masa_berlaku || promo.masaBerlaku || promo.berlaku_sampai || promo.end_date;
-                const pImg = resolveImage(
-                  promo.gambar || promo.image || promo.banner || promo.foto,
-                  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&auto=format&fit=crop"
-                );
-                return (
-                  <div
-                    key={promo.id ?? idx}
-                    className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow"
-                  >
-                    <div className="h-36 overflow-hidden">
-                      <img src={pImg} alt={title} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="p-4 space-y-2">
-                      <h3 className="font-bold text-[#244275]">{title}</h3>
-                      {desc ? <p className="text-sm text-slate-600 line-clamp-2">{desc}</p> : null}
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {code ? (
-                          <span className="text-xs font-mono font-bold bg-[#f3e03b]/20 text-[#244275] px-2 py-1 rounded">
-                            {code}
-                          </span>
-                        ) : null}
-                        {valid ? (
-                          <span className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded">
-                            {valid}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
+            <p className="mt-3 text-sm font-semibold text-[#1a325a]">Belum ada promo terkait saat ini.</p>
+            <p className="mt-1 text-sm text-slate-500">Cek kembali nanti untuk penawaran terbaru.</p>
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedPromos.map((promo, idx) => {
+              const title = promo.judul || promo.title || promo.nama || "Promo";
+              const desc = promo.deskripsi || promo.description || "";
+              const code = promo.kode || promo.code || promo.kode_promo;
+              const valid =
+                promo.masa_berlaku ||
+                promo.masaBerlaku ||
+                promo.berlaku_sampai ||
+                promo.end_date;
+              const pImg = resolveImage(
+                promo.gambar || promo.image || promo.banner || promo.foto,
+                "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&auto=format&fit=crop"
+              );
+
+              return (
+                <div
+                  key={promo.id ?? idx}
+                  className="home-reveal group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_10px_28px_-20px_rgba(15,23,42,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_45px_-20px_rgba(15,23,42,0.35)]"
+                  style={{ "--reveal-delay": `${Math.min(idx, 6) * 70}ms` }}
+                >
+                  <div className="relative h-40 overflow-hidden bg-slate-100">
+                    <img
+                      src={pImg}
+                      alt={title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+                    {code ? (
+                      <span className="absolute left-3 top-3 rounded-full bg-[#f3e03b] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#244275] shadow-sm">
+                        {code}
+                      </span>
+                    ) : null}
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
+                  <div className="p-5">
+                    <h3 className="text-base font-extrabold tracking-tight text-[#1a325a]">{title}</h3>
+                    {desc ? (
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">{desc}</p>
+                    ) : null}
+                    {valid ? (
+                      <div className="mt-4">
+                        <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+                          Berlaku s/d {valid}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

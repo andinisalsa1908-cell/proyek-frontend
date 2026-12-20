@@ -216,17 +216,9 @@ export default function DetailGunung() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#162f57]/90 via-[#1f3f70]/65 to-[#244275]/35" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#12284a]/70 via-transparent to-[#12284a]/10" />
 
-        <div className="relative z-10 mx-auto max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pb-14 sm:pt-10">
+        <div className="relative z-10 mx-auto max-w-6xl px-4 pb-10 pt-10 sm:px-6 sm:pb-14 sm:pt-14">
           <div className="home-reveal max-w-4xl">
-            <Link
-              to="/gunung"
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white/90 backdrop-blur-sm transition-colors hover:bg-white/15"
-            >
-              <ArrowRight size={13} className="rotate-180" />
-              Kembali ke daftar gunung
-            </Link>
-
-            <p className="mt-6 inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#f3e03b]">
+            <p className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#f3e03b]">
               <span className="h-px w-8 bg-[#f3e03b]/70" />
               Destinasi Pendakian
             </p>
