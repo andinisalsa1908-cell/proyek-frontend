@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
 import { getGunungs } from '../../services/super-admin/superAdminService';
 
 const Gunung = () => {
@@ -35,11 +34,10 @@ const Gunung = () => {
       </h1>
 
       {/* HEADER */}
-      <div className="grid grid-cols-4 bg-[#b9d1f1] p-4 rounded-full mb-6 shadow-sm">
+      <div className="grid grid-cols-3 bg-[#b9d1f1] p-4 rounded-full mb-6 shadow-sm">
         <div className="text-center font-bold text-[#24426d]">Nama Gunung</div>
         <div className="text-center font-bold text-[#24426d]">Lokasi</div>
         <div className="text-center font-bold text-[#24426d]">Ketinggian</div>
-        <div className="text-center font-bold text-[#24426d]">Aksi</div>
       </div>
 
       {/* DATA */}
@@ -48,7 +46,7 @@ const Gunung = () => {
           gunungs.map((item) => (
             <div
               key={item.id}
-              className="grid grid-cols-4 bg-white border-4 border-[#b9d1f1] p-4 rounded-full items-center shadow-sm"
+              className="grid grid-cols-3 bg-white border-4 border-[#b9d1f1] p-4 rounded-full items-center shadow-sm"
             >
               <div className="text-center font-medium text-gray-700">
                 {item.nama}
@@ -60,12 +58,6 @@ const Gunung = () => {
 
               <div className="text-center font-medium text-gray-700">
                 {item.ketinggian || "-"} mdpl
-              </div>
-
-              <div className="flex justify-center gap-4">
-                <button className="text-red-600 hover:scale-125 transition-transform">
-                  <Trash2 size={22} />
-                </button>
               </div>
             </div>
           ))
