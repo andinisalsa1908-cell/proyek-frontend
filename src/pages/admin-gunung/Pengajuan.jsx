@@ -9,6 +9,7 @@ import {
   getRequests,
   createRequestAdminBasecamp
 } from "../../services/admin-gunung/adminGunungService";
+import AppDialog from "../../components/common/AppDialog";
 
 const Pengajuan = () => {
 
@@ -20,10 +21,20 @@ const Pengajuan = () => {
 
   const [basecamps, setBasecamps] = useState([]);
 
-  const [notif, setNotif] = useState({
-    type: "",
+  const [feedback, setFeedback] = useState({
+    open: false,
+    variant: "success",
+    title: "",
     message: "",
   });
+
+  const showFeedback = (variant, title, message = "") => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
 
   useEffect(() => {
     fetchRequests();
@@ -73,17 +84,19 @@ const fetchBasecamp = async () => {
   const handleTambah = async () => {
 
     if (!email) {
-      return setNotif({
-        type: "error",
-        message: "Masukkan user terlebih dahulu",
-      });
+      return showFeedback(
+        "danger",
+        "Email wajib diisi",
+        "Masukkan user terlebih dahulu."
+      );
     }
 
     if (!basecampId) {
-      return setNotif({
-        type: "error",
-        message: "Pilih basecamp terlebih dahulu",
-      });
+      return showFeedback(
+        "danger",
+        "Basecamp wajib dipilih",
+        "Pilih basecamp terlebih dahulu."
+      );
     }
 
     try {
@@ -93,34 +106,28 @@ const fetchBasecamp = async () => {
         basecamp_id: basecampId
       });
 
-      setNotif({
-        type: "success",
-        message: "Berhasil mengajukan admin basecamp",
-      });
-
       setEmail("");
       setBasecampId("");
 
-      fetchRequests();
+      await fetchRequests();
+
+      showFeedback(
+        "success",
+        "Pengajuan terkirim",
+        "Berhasil mengajukan admin basecamp."
+      );
 
     } catch (err) {
 
       console.log(err.response?.data);
 
-      setNotif({
-        type: "error",
-        message:
-          err.response?.data?.message ||
-          "Gagal mengajukan",
-      });
+      showFeedback(
+        "danger",
+        "Gagal mengajukan",
+        err.response?.data?.message ||
+        "Gagal mengajukan"
+      );
     }
-
-    setTimeout(() => {
-      setNotif({
-        type: "",
-        message: "",
-      });
-    }, 3000);
   };
 
   return (
@@ -136,20 +143,6 @@ const fetchBasecamp = async () => {
           Ajukan admin basecamp untuk basecamp tertentu
         </p>
       </div>
-
-      {/* NOTIF */}
-      {notif.message && (
-        <div
-          className={`px-5 py-4 rounded-2xl text-white font-medium shadow-md
-          ${
-            notif.type === "success"
-              ? "bg-green-500"
-              : "bg-red-500"
-          }`}
-        >
-          {notif.message}
-        </div>
-      )}
 
       {/* FORM */}
       <div className="bg-white rounded-3xl shadow-lg p-8 border border-gray-100">
@@ -294,6 +287,17 @@ const fetchBasecamp = async () => {
         </div>
 
       </div>
+
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
 
     </div>
   );

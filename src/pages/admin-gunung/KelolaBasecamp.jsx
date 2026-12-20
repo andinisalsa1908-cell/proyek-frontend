@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   Pencil,
   Trash2,
-  Plus,
-  X
+  Plus
 } from 'lucide-react';
 import {
   getBasecamps,
@@ -12,16 +11,16 @@ import {
   deleteBasecamp,
 } from "../../services/admin-gunung/adminGunungService";
 import { storageUrl } from "../../services/media";
+import AppDialog from "../../components/common/AppDialog";
 
 const KelolaBasecamp = () => {
   const [basecamps, setBasecamps] = useState([]);
 
-  const [notif, setNotif] = useState({
-    type: "",
-    message: "",
-  });
-
   const [showForm, setShowForm] = useState(false);
+
+  const [confirm, setConfirm] = useState({ open: false, title: '', message: '', action: null });
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [feedback, setFeedback] = useState({ open: false, variant: 'success', title: '', message: '' });
 
   const [current, setCurrent] = useState({
     id: null,
@@ -46,6 +45,43 @@ const KelolaBasecamp = () => {
     }
   };
 
+  const askConfirm = (title, message, action) => {
+    setConfirm({ open: true, title, message, action });
+  };
+
+  const closeConfirm = () => {
+    setConfirm({ open: false, title: '', message: '', action: null });
+  };
+
+  const showFeedback = (variant, title, message = '') => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
+
+  const runConfirm = async () => {
+    if (!confirm.action) return;
+
+    try {
+      setConfirmLoading(true);
+      const result = await confirm.action();
+      closeConfirm();
+      if (result) showFeedback(result.variant, result.title, result.message);
+    } catch (err) {
+      console.log(err.response?.data);
+      closeConfirm();
+      showFeedback(
+        'danger',
+        'Terjadi kesalahan',
+        err.response?.data?.message || 'Aksi gagal, silakan coba lagi.'
+      );
+    } finally {
+      setConfirmLoading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -67,19 +103,11 @@ const KelolaBasecamp = () => {
       if (current.id) {
         formData.append("_method", "PUT");
         await updateBasecamp(current.id, formData);
-
-        setNotif({
-          type: "success",
-          message: "Basecamp berhasil diupdate",
-        });
       } else {
         await createBasecamp(formData);
-
-        setNotif({
-          type: "success",
-          message: "Basecamp berhasil ditambahkan",
-        });
       }
+
+      const isEdit = Boolean(current.id);
 
       setCurrent({
         id: null,
@@ -92,18 +120,23 @@ const KelolaBasecamp = () => {
       });
 
       setShowForm(false);
+      await fetchBasecamps();
 
-      fetchBasecamps();
+      showFeedback(
+        'success',
+        isEdit ? 'Basecamp diperbarui' : 'Basecamp ditambahkan',
+        isEdit
+          ? 'Basecamp berhasil diupdate.'
+          : 'Basecamp berhasil ditambahkan.'
+      );
     } catch (err) {
-      setNotif({
-        type: "error",
-        message: err.response?.data?.message || "Gagal simpan data",
-      });
+      console.log(err.response?.data);
+      showFeedback(
+        'danger',
+        'Gagal menyimpan',
+        err.response?.data?.message || 'Gagal simpan data'
+      );
     }
-
-    setTimeout(() => {
-      setNotif({ type: "", message: "" });
-    }, 3000);
   };
 
   const handleEdit = (item) => {
@@ -120,37 +153,30 @@ const KelolaBasecamp = () => {
     setShowForm(true);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Yakin hapus basecamp?")) return;
-
-    try {
-      await deleteBasecamp(id);
-
-      setNotif({
-        type: "success",
-        message: "Basecamp berhasil dihapus",
-      });
-
-      fetchBasecamps();
-    } catch (err) {
-      setNotif({
-        type: "error",
-        message: "Gagal menghapus basecamp",
-      });
-    }
-
-    setTimeout(() => {
-      setNotif({ type: "", message: "" });
-    }, 3000);
+  const handleDelete = (id) => {
+    askConfirm(
+      'Hapus Basecamp',
+      'Yakin ingin menghapus basecamp ini? Tindakan ini tidak bisa dibatalkan.',
+      async () => {
+        await deleteBasecamp(id);
+        await fetchBasecamps();
+        return {
+          variant: 'success',
+          title: 'Basecamp dihapus',
+          message: 'Basecamp berhasil dihapus.',
+        };
+      }
+    );
   };
 
   // Ambil koordinat perangkat untuk mengisi titik basecamp.
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      setNotif({
-        type: "error",
-        message: "Browser tidak mendukung geolokasi",
-      });
+      showFeedback(
+        'danger',
+        'Geolokasi tidak didukung',
+        'Browser tidak mendukung geolokasi.'
+      );
       return;
     }
 
@@ -162,21 +188,18 @@ const KelolaBasecamp = () => {
           longitude: position.coords.longitude.toFixed(7),
         }));
 
-        setNotif({
-          type: "success",
-          message: "Koordinat lokasi Anda berhasil diisi",
-        });
-
-        setTimeout(() => setNotif({ type: "", message: "" }), 3000);
+        showFeedback(
+          'success',
+          'Lokasi ditemukan',
+          'Koordinat lokasi Anda berhasil diisi.'
+        );
       },
       () => {
-        setNotif({
-          type: "error",
-          message:
-            "Gagal mengambil lokasi. Izinkan akses lokasi pada browser lalu coba lagi.",
-        });
-
-        setTimeout(() => setNotif({ type: "", message: "" }), 3000);
+        showFeedback(
+          'danger',
+          'Gagal mengambil lokasi',
+          'Izinkan akses lokasi pada browser lalu coba lagi.'
+        );
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
@@ -217,17 +240,6 @@ const KelolaBasecamp = () => {
             Tambah Basecamp
         </button>
       </div>
-
-      {/* NOTIF */}
-      {notif.message && (
-        <div
-          className={`px-5 py-4 rounded-2xl text-white font-medium shadow-md ${
-            notif.type === "success" ? "bg-green-500" : "bg-red-500"
-          }`}
-        >
-          {notif.message}
-        </div>
-      )}
 
       {/* TABLE */}
       <div className="bg-white rounded-3xl shadow-lg overflow-hidden border border-gray-100">
@@ -476,6 +488,28 @@ const KelolaBasecamp = () => {
           </div>
         </div>
       )}
+
+      <AppDialog
+        open={confirm.open}
+        variant="danger"
+        title={confirm.title}
+        message={confirm.message}
+        confirmLabel="Hapus"
+        onConfirm={runConfirm}
+        onCancel={closeConfirm}
+        loading={confirmLoading}
+      />
+
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
 
     </div>
   );

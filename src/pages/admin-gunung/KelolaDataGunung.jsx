@@ -13,6 +13,7 @@ import {
   deleteGunung,
 } from "../../services/admin-gunung/adminGunungService";
 import { storageUrl } from "../../services/media";
+import AppDialog from "../../components/common/AppDialog";
 
 const isGunungAktif = (status) =>
   status === true || status === 1 || status === '1';
@@ -29,10 +30,9 @@ const KelolaDataGunung = () => {
   const [showModal, setShowModal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
 
-  const [notif, setNotif] = useState({
-    type: "",
-    message: ""
-  });
+  const [confirm, setConfirm] = useState({ open: false, title: '', message: '', action: null });
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [feedback, setFeedback] = useState({ open: false, variant: 'success', title: '', message: '' });
 
   const [currentGunung, setCurrentGunung] = useState({
     id: null,
@@ -65,13 +65,41 @@ const KelolaDataGunung = () => {
     }
   };
 
-  const showNotification = (type, message) => {
+  const askConfirm = (title, message, action) => {
+    setConfirm({ open: true, title, message, action });
+  };
 
-    setNotif({ type, message });
+  const closeConfirm = () => {
+    setConfirm({ open: false, title: '', message: '', action: null });
+  };
 
-    setTimeout(() => {
-      setNotif({ type: "", message: "" });
-    }, 3000);
+  const showFeedback = (variant, title, message = '') => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
+
+  const runConfirm = async () => {
+    if (!confirm.action) return;
+
+    try {
+      setConfirmLoading(true);
+      const result = await confirm.action();
+      closeConfirm();
+      if (result) showFeedback(result.variant, result.title, result.message);
+    } catch (err) {
+      console.log(err.response?.data);
+      closeConfirm();
+      showFeedback(
+        'danger',
+        'Terjadi kesalahan',
+        err.response?.data?.message || 'Aksi gagal, silakan coba lagi.'
+      );
+    } finally {
+      setConfirmLoading(false);
+    }
   };
 
   const handleSave = async (e) => {
@@ -105,71 +133,55 @@ const KelolaDataGunung = () => {
       }
 
       if (isEditMode) {
-
         await updateGunung(
           currentGunung.id,
           formData
         );
-
-        showNotification(
-          "success",
-          "Gunung berhasil diupdate"
-        );
-
       } else {
-
         await createGunung(formData);
-
-        showNotification(
-          "success",
-          "Gunung berhasil ditambahkan"
-        );
       }
+
+      const isEdit = isEditMode;
 
       setShowModal(false);
 
-      fetchGunungs();
+      await fetchGunungs();
+
+      showFeedback(
+        'success',
+        isEdit ? 'Gunung diperbarui' : 'Gunung ditambahkan',
+        isEdit
+          ? 'Gunung berhasil diupdate.'
+          : 'Gunung berhasil ditambahkan.'
+      );
 
     } catch (err) {
 
       console.log(err.response?.data);
 
-      showNotification(
-        "error",
+      showFeedback(
+        'danger',
+        'Gagal menyimpan',
         err.response?.data?.message ||
         "Gagal simpan data"
       );
     }
   };
 
-  const handleDelete = async (id) => {
-
-    if (
-      !window.confirm(
-        'Yakin ingin menghapus data gunung ini?'
-      )
-    ) return;
-
-    try {
-
-      await deleteGunung(id);
-
-      showNotification(
-        "success",
-        "Gunung berhasil dihapus"
-      );
-
-      fetchGunungs();
-
-    } catch (err) {
-
-      console.log(err.response?.data);
-
-      showNotification(
-        "error",
-        "Gagal hapus data"
-      );
-    }
+  const handleDelete = (id) => {
+    askConfirm(
+      'Hapus Gunung',
+      'Yakin ingin menghapus data gunung ini? Tindakan ini tidak bisa dibatalkan.',
+      async () => {
+        await deleteGunung(id);
+        await fetchGunungs();
+        return {
+          variant: 'success',
+          title: 'Gunung dihapus',
+          message: 'Gunung berhasil dihapus.',
+        };
+      }
+    );
   };
 
   const openAddModal = () => {
@@ -206,17 +218,6 @@ const KelolaDataGunung = () => {
 
   return (
     <div className="space-y-8">
-
-      {/* NOTIF */}
-      {notif.message && (
-        <div className={`px-5 py-4 rounded-2xl text-white font-medium shadow-md ${
-          notif.type === "success"
-            ? "bg-green-500"
-            : "bg-red-500"
-        }`}>
-          {notif.message}
-        </div>
-      )}
 
       {/* HEADER */}
       <div className="flex justify-between items-center">
@@ -546,6 +547,28 @@ const KelolaDataGunung = () => {
 
         </div>
       )}
+
+      <AppDialog
+        open={confirm.open}
+        variant="danger"
+        title={confirm.title}
+        message={confirm.message}
+        confirmLabel="Hapus"
+        onConfirm={runConfirm}
+        onCancel={closeConfirm}
+        loading={confirmLoading}
+      />
+
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
 
     </div>
   );
