@@ -26,6 +26,8 @@ import UserLayout from "../../../layouts/UserLayout";
 import CardGunung from "../cardGunung";
 import { getGunungs } from "../../../services/user/gunungService";
 import { getPromos } from "../../../services/user/promoService";
+import { getBasecampsByGunung } from "../../../services/user/basecampService";
+import { getPeralatanByBasecamp } from "../../../services/user/sewaService";
 
 const extractList = (res) =>
   res?.data?.data?.data || res?.data?.data || res?.data || [];
@@ -38,6 +40,40 @@ const APP_PLAY_STORE_URL = "#";
 
 const formatRupiah = (value) =>
   `Rp ${Number(value || 0).toLocaleString("id-ID")}`;
+
+const resolveImage = (value) => {
+  if (!value)
+    return "https://images.unsplash.com/photo-1508873696983-2df5c92091c7?auto=format&fit=crop&w=800&q=80";
+  if (/^https?:\/\//i.test(value)) return value;
+  try {
+    const origin = new URL(process.env.REACT_APP_API_URL || "").origin;
+    return `${origin}/storage/${String(value).replace(/^\/+/, "")}`;
+  } catch {
+    return value;
+  }
+};
+
+const normalizePeralatan = (res) => {
+  const grouped = res?.data?.data || [];
+  const flat = [];
+  if (Array.isArray(grouped)) {
+    grouped.forEach((g) => {
+      const cat = g.category || g.nama_kategori || "Lainnya";
+      const items = g.items || [];
+      items.forEach((it) => {
+        flat.push({
+          id: it.id,
+          nama: it.nama_alat || it.nama || "Peralatan",
+          kategori: cat,
+          harga: Number(it.harga_sewa ?? it.harga ?? 0),
+          stok: it.stok ?? it.stock ?? 0,
+          gambar: it.foto || it.gambar || it.image || it.foto_utama,
+        });
+      });
+    });
+  }
+  return flat;
+};
 
 const promoDiscountLabel = (promo) => {
   const nilai = Number(promo?.nilai_potongan || 0);
@@ -165,6 +201,8 @@ export default function Home() {
     beginning: true,
     end: false,
   });
+  const [peralatanPreview, setPeralatanPreview] = useState([]);
+  const [loadingPeralatan, setLoadingPeralatan] = useState(true);
 
   const gunungSwiperRef = useRef(null);
   const touchStartX = useRef(null);
@@ -203,6 +241,81 @@ export default function Home() {
 
     fetchData();
   }, []);
+
+  useEffect(() => {
+    const fetchPeralatanPreview = async () => {
+      if (!gunungs.length) {
+        setPeralatanPreview([]);
+        setLoadingPeralatan(false);
+        return;
+      }
+
+      try {
+        setLoadingPeralatan(true);
+
+        const sourceGunungs = gunungs.slice(0, 2);
+        const basecampResults = await Promise.allSettled(
+          sourceGunungs.map((g) => getBasecampsByGunung(g.id))
+        );
+
+        const basecampSources = [];
+        basecampResults.forEach((result, idx) => {
+          if (result.status !== "fulfilled") return;
+          const g = sourceGunungs[idx];
+          const list = extractList(result.value);
+          const arr = Array.isArray(list) ? list : [];
+          const basecamp = arr[0];
+          if (basecamp?.id && g?.id) {
+            basecampSources.push({
+              gunungId: g.id,
+              gunungNama: g?.nama || g?.nama_gunung || g?.name || "Gunung",
+              basecampId: basecamp.id,
+              basecampName:
+                basecamp?.nama || basecamp?.nama_basecamp || basecamp?.name || "Basecamp",
+            });
+          }
+        });
+
+        if (!basecampSources.length) {
+          setPeralatanPreview([]);
+          return;
+        }
+
+        const peralatanResults = await Promise.allSettled(
+          basecampSources.map((src) => getPeralatanByBasecamp(src.basecampId))
+        );
+
+        const merged = [];
+        peralatanResults.forEach((result, idx) => {
+          if (result.status !== "fulfilled") return;
+          const src = basecampSources[idx];
+          const items = normalizePeralatan(result.value);
+          items.forEach((item) => merged.push({ ...item, ...src }));
+        });
+
+        const seen = new Set();
+        const unique = [];
+        for (const item of merged) {
+          const key = `${item.basecampId}-${item.id}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          unique.push(item);
+          if (unique.length >= 4) break;
+        }
+
+        setPeralatanPreview(unique);
+      } catch (err) {
+        console.log("ERROR HOME PERALATAN:", err);
+        setPeralatanPreview([]);
+      } finally {
+        setLoadingPeralatan(false);
+      }
+    };
+
+    if (!loading) {
+      fetchPeralatanPreview();
+    }
+  }, [gunungs, loading]);
 
   useEffect(
     () => () => {
@@ -335,17 +448,15 @@ export default function Home() {
   return (
     <UserLayout>
       {/* HERO */}
-      <section className="relative isolate min-h-[92vh] overflow-hidden bg-[#162a4a] text-white">
-        <div className="absolute inset-0">
-          <img
-            src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1800&auto=format&fit=crop"
-            alt=""
-            aria-hidden="true"
-            className="hero-kenburns h-full w-full object-cover object-[center_35%]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0f1f3a]/92 via-[#162f57]/72 to-[#162f57]/20" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0f1f3a]/75 via-transparent to-[#0f1f3a]/25" />
-          <div className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.35)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.35)_1px,transparent_1px)] [background-size:72px_72px]" />
+      <section className="relative isolate min-h-[92vh] overflow-hidden bg-[#244275] text-white">
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute -left-36 -top-28 h-[520px] w-[520px] rounded-full bg-[#1a325a]/70" />
+          <div className="absolute -right-20 -top-16 h-[320px] w-[320px] rounded-full bg-[#1a325a]/60" />
+          <div className="absolute -bottom-44 -right-24 h-[620px] w-[620px] rounded-full bg-[#1a325a]/70" />
+          <div className="absolute left-[18%] top-[18%] h-40 w-40 rounded-full border border-white/10" />
+          <div className="absolute bottom-[18%] right-[18%] h-56 w-56 rounded-full border border-[#f3e03b]/10" />
+          <div className="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,0.45)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.45)_1px,transparent_1px)] [background-size:72px_72px]" />
+          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#18345f]/70 to-transparent" />
         </div>
 
         <div className="relative z-10 mx-auto flex min-h-[92vh] max-w-7xl flex-col justify-end px-6 pb-14 pt-36 sm:px-8 lg:px-10 lg:pb-20 lg:pt-40">
@@ -478,7 +589,7 @@ export default function Home() {
                   <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#f3e03b] px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#244275] shadow-sm">
                     <TicketPercent size={13} strokeWidth={2.5} /> Promo
                   </span>
-                  <h3 className="text-2xl font-black leading-tight tracking-tight drop-shadow md:text-4xl">
+                  <h3 className="text-2xl font-black leading-tight tracking-tight text-[#f3e03b] drop-shadow md:text-4xl">
                     Promo Spesial SummitGo
                   </h3>
                   <p className="mt-2 max-w-lg text-xs leading-relaxed text-slate-200 md:text-sm">
@@ -552,7 +663,7 @@ export default function Home() {
                               ) : null}
                             </div>
 
-                            <h3 className="text-2xl font-black leading-tight tracking-tight drop-shadow md:text-4xl">
+                            <h3 className="text-2xl font-black leading-tight tracking-tight text-[#f3e03b] drop-shadow md:text-4xl">
                               {promoTitle(promo)}
                             </h3>
 
@@ -748,36 +859,112 @@ export default function Home() {
             </div>
           </section>
 
-          {/* PERLENGKAPAN (tampilan diperbarui, lebih compact) */}
+          {/* PERLENGKAPAN PREVIEW */}
           <section className="home-reveal">
-            <div className="flex flex-col gap-5 rounded-2xl border border-slate-200/80 bg-white px-6 py-6 shadow-[0_8px_30px_-20px_rgba(15,23,42,0.25)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#244275]/[0.07] text-[#244275] ring-1 ring-[#244275]/10">
-                  <Backpack size={22} />
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                    Perlengkapan
-                  </p>
-                  <h3 className="mt-1 text-lg font-extrabold tracking-tight text-[#1a325a]">
-                    Butuh alat pendakian?
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                    Sewa perlengkapan outdoor yang kamu butuhkan, tanpa ribet bawa dari rumah.
-                  </p>
-                </div>
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-xl">
+                <p className="mb-2 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#244275]/70">
+                  <span className="h-px w-8 bg-[#244275]/30" />
+                  Perlengkapan
+                </p>
+                <h2 className="text-3xl font-black tracking-tight text-[#1a325a] sm:text-4xl">
+                  Siapkan gear,
+                  <span className="block text-[#244275]">fokus ke pendakiannya.</span>
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                  Lihat perlengkapan yang tersedia di basecamp. Pilih item, lalu lanjut ke basecamp untuk pemesanan.
+                </p>
               </div>
               <Link
-                to="/sewa-alat"
-                className="group inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#244275]/20 px-5 py-2.5 text-sm font-bold text-[#244275] transition-all duration-300 hover:border-[#244275] hover:bg-[#244275] hover:text-white sm:self-auto"
+                to="/gunung"
+                className="group inline-flex items-center gap-2 self-start text-sm font-bold text-[#244275] transition-colors hover:text-[#1a325a] sm:self-auto"
               >
-                Lihat katalog
+                Jelajahi basecamp
                 <ArrowRight
-                  size={15}
+                  size={16}
                   className="transition-transform duration-300 group-hover:translate-x-1"
                 />
               </Link>
             </div>
+
+            {loadingPeralatan ? (
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                  >
+                    <div className="aspect-[4/3] animate-pulse bg-slate-200" />
+                    <div className="space-y-3 p-4">
+                      <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
+                      <div className="h-4 w-3/4 animate-pulse rounded bg-slate-200" />
+                      <div className="h-3 w-1/2 animate-pulse rounded bg-slate-200" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : peralatanPreview.length > 0 ? (
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {peralatanPreview.map((item) => (
+                  <Link
+                    key={`${item.basecampId}-${item.id}`}
+                    to={`/gunung/${item.gunungId}/basecamp/${item.basecampId}`}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_24px_-18px_rgba(15,23,42,0.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)]"
+                  >
+                    <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                      <img
+                        src={resolveImage(item.gambar)}
+                        alt={item.nama}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                        loading="lazy"
+                      />
+                      <div className="absolute left-3 top-3">
+                        <span className="inline-flex rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#244275] shadow-sm backdrop-blur-sm">
+                          {item.kategori || "Peralatan"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                        {item.basecampName}
+                      </p>
+                      <h3 className="mt-1 line-clamp-2 text-sm font-extrabold tracking-tight text-[#1a325a] sm:text-[15px]">
+                        {item.nama}
+                      </h3>
+                      <p className="mt-2 text-sm font-bold text-[#244275]">
+                        {formatRupiah(item.harga)}
+                        <span className="ml-1 text-[11px] font-medium text-slate-500">/ hari</span>
+                      </p>
+
+                      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+                        <span className={`text-[11px] font-medium ${Number(item.stok) > 0 ? "text-emerald-600" : "text-slate-400"}`}>
+                          {Number(item.stok) > 0 ? `Stok ${item.stok}` : "Cek ketersediaan"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#244275]">
+                          Lihat
+                          <ArrowRight size={13} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-10 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#244275]/[0.06] text-[#244275]">
+                  <Backpack size={22} />
+                </div>
+                <p className="mt-3 text-sm font-semibold text-[#1a325a]">Perlengkapan belum tersedia untuk ditampilkan</p>
+                <p className="mt-1 text-sm text-slate-500">Jelajahi gunung dan pilih basecamp untuk melihat perlengkapan.</p>
+                <Link
+                  to="/gunung"
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#244275] hover:underline"
+                >
+                  Lihat gunung <ArrowRight size={14} />
+                </Link>
+              </div>
+            )}
           </section>
 
           {/* DOWNLOAD APLIKASI */}
