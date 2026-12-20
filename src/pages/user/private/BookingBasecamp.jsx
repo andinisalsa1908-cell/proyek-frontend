@@ -864,14 +864,7 @@ export default function BookingBasecamp() {
               </div>
             )}
 
-            <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <Link
-                to={backUrl}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-[#244275]"
-              >
-                <ArrowLeft size={16} />
-                Kembali ke Basecamp
-              </Link>
+            <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-end">
               <button
                 type="submit"
                 disabled={submitting || !showPendakiForms}
