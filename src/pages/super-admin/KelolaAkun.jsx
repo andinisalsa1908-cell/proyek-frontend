@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UserMinus, Trash2 } from 'lucide-react';
 
+import AppDialog from '../../components/common/AppDialog';
 import {
   getUsers,
   deleteUser,
@@ -10,6 +11,10 @@ import {
 const KelolaAkun = () => {
 
   const [users, setUsers] = useState([]);
+
+  const [confirm, setConfirm] = useState({ open: false, title: '', message: '', action: null });
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [feedback, setFeedback] = useState({ open: false, variant: 'success', title: '', message: '' });
 
   // 🔹 FETCH DATA USER
   useEffect(() => {
@@ -32,46 +37,68 @@ const KelolaAkun = () => {
     }
   };
 
-  // 🔹 DELETE USER
-  const handleDelete = async (id) => {
+  // 🔹 DIALOG HELPERS
+  const askConfirm = (title, message, action) => {
+    setConfirm({ open: true, title, message, action });
+  };
 
-    if (!window.confirm('Yakin ingin menghapus akun ini?')) return;
+  const closeConfirm = () => {
+    setConfirm({ open: false, title: '', message: '', action: null });
+  };
+
+  const showFeedback = (variant, title, message = '') => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
+
+  const runConfirm = async () => {
+    if (!confirm.action) return;
 
     try {
-
-      await deleteUser(id);
-
-      fetchUsers();
-
-      alert("User berhasil dihapus");
-
+      setConfirmLoading(true);
+      const result = await confirm.action();
+      closeConfirm();
+      if (result) showFeedback(result.variant, result.title, result.message);
     } catch (err) {
-
       console.log(err.response?.data);
-
-      alert("Gagal hapus user");
+      closeConfirm();
+      showFeedback(
+        'danger',
+        'Terjadi kesalahan',
+        err.response?.data?.message || 'Aksi gagal, silakan coba lagi.'
+      );
+    } finally {
+      setConfirmLoading(false);
     }
   };
 
+  // 🔹 DELETE USER
+  const handleDelete = (id) => {
+    askConfirm(
+      'Hapus Akun',
+      'Yakin ingin menghapus akun ini? Tindakan ini tidak bisa dibatalkan.',
+      async () => {
+        await deleteUser(id);
+        await fetchUsers();
+        return { variant: 'success', title: 'Akun dihapus', message: 'User berhasil dihapus.' };
+      }
+    );
+  };
+
   // 🔹 REMOVE ROLE
-  const handleRemove = async (id, role) => {
-
-    if (!window.confirm('Yakin ingin menghapus role dari akun ini?')) return;
-
-    try {
-
-      await removeUserRole(id, role);
-
-      fetchUsers();
-
-      alert("Role berhasil dihapus");
-
-    } catch (err) {
-
-      console.log(err.response?.data);
-
-      alert("Gagal hapus role dari user");
-    }
+  const handleRemove = (id, role) => {
+    askConfirm(
+      'Hapus Role',
+      'Yakin ingin menghapus role dari akun ini?',
+      async () => {
+        await removeUserRole(id, role);
+        await fetchUsers();
+        return { variant: 'success', title: 'Role dihapus', message: 'Role berhasil dihapus dari user.' };
+      }
+    );
   };
 
   return (
@@ -175,6 +202,28 @@ const KelolaAkun = () => {
         )}
 
       </div>
+
+      <AppDialog
+        open={confirm.open}
+        variant="danger"
+        title={confirm.title}
+        message={confirm.message}
+        confirmLabel="Hapus"
+        onConfirm={runConfirm}
+        onCancel={closeConfirm}
+        loading={confirmLoading}
+      />
+
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
 
     </div>
   );

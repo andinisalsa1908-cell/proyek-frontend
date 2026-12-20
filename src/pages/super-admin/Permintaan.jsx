@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, FileText } from 'lucide-react';
 
+import AppDialog from '../../components/common/AppDialog';
 import {
   getRequests,
   approveRequest,
@@ -22,6 +23,7 @@ const Permintaan = () => {
   const [loadingAction, setLoadingAction] = useState(null);
   const [modal, setModal] = useState({ open: false, type: null, id: null });
   const [reasonText, setReasonText] = useState('');
+  const [feedback, setFeedback] = useState({ open: false, variant: 'success', title: '', message: '' });
 
   const fetchRequests = async (type = activeTab) => {
     try {
@@ -51,25 +53,34 @@ const Permintaan = () => {
     setReasonText('');
   };
 
+  const showFeedback = (variant, title, message = '') => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
+
   const handleSubmitReason = async () => {
     if (!reasonText.trim()) {
-      alert('Alasan wajib diisi.');
+      showFeedback('danger', 'Alasan wajib diisi', 'Silakan isi alasan sebelum melanjutkan.');
       return;
     }
     try {
       setLoadingAction(modal.id);
       if (modal.type === 'approve') {
         await approveRequest(modal.id, { reason: reasonText.trim() });
-        alert('Request berhasil disetujui.');
+        closeModal();
+        showFeedback('success', 'Permintaan disetujui', 'Request admin berhasil disetujui.');
       } else {
         await rejectRequest(modal.id, { reason: reasonText.trim() });
-        alert('Request berhasil ditolak.');
+        closeModal();
+        showFeedback('success', 'Permintaan ditolak', 'Request admin berhasil ditolak.');
       }
-      closeModal();
       await fetchRequests(activeTab);
     } catch (err) {
       console.log('ERROR ACTION:', err.response?.data);
-      alert(err.response?.data?.message || 'Aksi gagal!');
+      showFeedback('danger', 'Aksi gagal', err.response?.data?.message || 'Terjadi kesalahan, silakan coba lagi.');
     } finally {
       setLoadingAction(null);
     }
@@ -177,35 +188,35 @@ const Permintaan = () => {
         </div>
       </div>
 
-      {modal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-            <h3 className="text-lg font-bold text-[#24426d] mb-2">
-              {modal.type === 'approve' ? 'Setujui Permintaan' : 'Tolak Permintaan'}
-            </h3>
-            <p className="text-sm text-gray-500 mb-4">Alasan wajib diisi.</p>
-            <textarea
-              value={reasonText}
-              onChange={(e) => setReasonText(e.target.value)}
-              rows={4}
-              className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#24426d]"
-              placeholder="Tulis alasan..."
-            />
-            <div className="flex justify-end gap-3 mt-4">
-              <button onClick={closeModal} className="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-sm font-semibold">
-                Batal
-              </button>
-              <button
-                onClick={handleSubmitReason}
-                disabled={loadingAction === modal.id}
-                className="px-4 py-2 rounded-xl bg-[#24426d] text-white hover:bg-[#1a3152] text-sm font-semibold disabled:opacity-50"
-              >
-                {loadingAction === modal.id ? 'Memproses...' : 'Kirim'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AppDialog
+        open={modal.open}
+        title={modal.type === 'approve' ? 'Setujui Permintaan' : 'Tolak Permintaan'}
+        message="Alasan wajib diisi."
+        variant={modal.type === 'approve' ? 'primary' : 'danger'}
+        confirmLabel="Kirim"
+        onConfirm={handleSubmitReason}
+        onCancel={closeModal}
+        loading={loadingAction === modal.id}
+      >
+        <textarea
+          value={reasonText}
+          onChange={(e) => setReasonText(e.target.value)}
+          rows={4}
+          className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#24426d]"
+          placeholder="Tulis alasan..."
+        />
+      </AppDialog>
+
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
     </div>
   );
 };

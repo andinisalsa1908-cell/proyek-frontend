@@ -15,6 +15,7 @@ import {
   updatePromo,
   deletePromo
 } from '../../services/super-admin/superAdminService';
+import AppDialog from '../../components/common/AppDialog';
 import { storageUrl } from '../../services/media';
 
 const emptyForm = {
@@ -57,6 +58,11 @@ const Promo = () => {
   const [form, setForm] = useState(emptyForm);
   const [previewUrl, setPreviewUrl] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // dialog konfirmasi & feedback
+  const [confirm, setConfirm] = useState({ open: false, title: '', message: '', action: null });
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [feedback, setFeedback] = useState({ open: false, variant: 'success', title: '', message: '' });
 
   // =========================
   // PREVIEW GAMBAR
@@ -137,6 +143,46 @@ const Promo = () => {
     setForm(emptyForm);
   };
 
+  // =========================
+  // DIALOG HELPERS
+  // =========================
+  const askConfirm = (title, message, action) => {
+    setConfirm({ open: true, title, message, action });
+  };
+
+  const closeConfirm = () => {
+    setConfirm({ open: false, title: '', message: '', action: null });
+  };
+
+  const showFeedback = (variant, title, message = '') => {
+    setFeedback({ open: true, variant, title, message });
+  };
+
+  const closeFeedback = () => {
+    setFeedback((prev) => ({ ...prev, open: false }));
+  };
+
+  const runConfirm = async () => {
+    if (!confirm.action) return;
+
+    try {
+      setConfirmLoading(true);
+      const result = await confirm.action();
+      closeConfirm();
+      if (result) showFeedback(result.variant, result.title, result.message);
+    } catch (err) {
+      console.log(err.response?.data);
+      closeConfirm();
+      showFeedback(
+        'danger',
+        'Terjadi kesalahan',
+        err.response?.data?.message || 'Aksi gagal, silakan coba lagi.'
+      );
+    } finally {
+      setConfirmLoading(false);
+    }
+  };
+
   const handleChange = (e) => {
     const { name, value, type, checked, files } = e.target;
 
@@ -192,7 +238,7 @@ const Promo = () => {
     }
 
     if (errors.length > 0) {
-      alert(errors.join('\n'));
+      showFeedback('danger', 'Data promo belum lengkap', errors.join('\n'));
       return;
     }
 
@@ -200,6 +246,7 @@ const Promo = () => {
 
       setSaving(true);
 
+      const isEditing = Boolean(editingId);
       const payload = new FormData();
 
       if (editingId) {
@@ -221,14 +268,20 @@ const Promo = () => {
 
       if (editingId) {
         await updatePromo(editingId, payload);
-        alert('Promo berhasil diperbarui');
       } else {
         await createPromo(payload);
-        alert('Promo berhasil ditambahkan');
       }
 
       closeModal();
       await fetchPromos();
+
+      showFeedback(
+        'success',
+        isEditing ? 'Promo diperbarui' : 'Promo ditambahkan',
+        isEditing
+          ? 'Perubahan promo berhasil disimpan.'
+          : 'Promo baru berhasil ditambahkan.'
+      );
 
     } catch (err) {
 
@@ -239,7 +292,9 @@ const Promo = () => {
         ? Object.values(data.errors).flat()
         : [];
 
-      alert(
+      showFeedback(
+        'danger',
+        'Gagal menyimpan promo',
         validationErrors.length > 0
           ? validationErrors.join('\n')
           : data?.message || 'Gagal menyimpan promo'
@@ -255,28 +310,24 @@ const Promo = () => {
   // =========================
   // DELETE PROMO
   // =========================
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
 
-    if (!window.confirm('Yakin ingin menghapus promo ini?')) return;
+    askConfirm(
+      'Hapus Promo',
+      'Yakin ingin menghapus promo ini? Tindakan ini tidak bisa dibatalkan.',
+      async () => {
 
-    try {
+        await deletePromo(id);
 
-      await deletePromo(id);
+        await fetchPromos();
 
-      await fetchPromos();
-
-      alert('Promo berhasil dihapus');
-
-    } catch (err) {
-
-      console.log(err.response?.data);
-
-      alert(
-        err.response?.data?.message ||
-        'Gagal menghapus promo'
-      );
-
-    }
+        return {
+          variant: 'success',
+          title: 'Promo dihapus',
+          message: 'Promo berhasil dihapus.',
+        };
+      }
+    );
   };
 
   // =========================
@@ -725,6 +776,28 @@ const Promo = () => {
         </div>
 
       )}
+
+      <AppDialog
+        open={confirm.open}
+        variant="danger"
+        title={confirm.title}
+        message={confirm.message}
+        confirmLabel="Hapus"
+        onConfirm={runConfirm}
+        onCancel={closeConfirm}
+        loading={confirmLoading}
+      />
+
+      <AppDialog
+        open={feedback.open}
+        variant={feedback.variant}
+        title={feedback.title}
+        message={feedback.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeFeedback}
+        onCancel={closeFeedback}
+      />
 
     </div>
   );
