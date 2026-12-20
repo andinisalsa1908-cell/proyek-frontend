@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import {
   getBasecamps,
+  getGunungs,
   createBasecamp,
   updateBasecamp,
   deleteBasecamp,
@@ -15,6 +16,7 @@ import AppDialog from "../../components/common/AppDialog";
 
 const KelolaBasecamp = () => {
   const [basecamps, setBasecamps] = useState([]);
+  const [daftarGunung, setDaftarGunung] = useState([]);
 
   const [showForm, setShowForm] = useState(false);
 
@@ -34,12 +36,22 @@ const KelolaBasecamp = () => {
 
   useEffect(() => {
     fetchBasecamps();
+    fetchGunungs();
   }, []);
 
   const fetchBasecamps = async () => {
     try {
       const res = await getBasecamps();
       setBasecamps(res.data.data?.data || res.data.data);
+    } catch (err) {
+      console.log(err.response?.data);
+    }
+  };
+
+  const fetchGunungs = async () => {
+    try {
+      const res = await getGunungs();
+      setDaftarGunung(res.data.data?.data || res.data.data || []);
     } catch (err) {
       console.log(err.response?.data);
     }
@@ -367,16 +379,22 @@ const KelolaBasecamp = () => {
 
               {/* GUNUNG */}
               <div className="space-y-2">
-                <label>ID Gunung</label>
-                <input
-                  type="number"
-                  value={current.gunung_id}
+                <label>Gunung</label>
+                <select
+                  value={String(current.gunung_id ?? "")}
                   onChange={(e) =>
                     setCurrent({ ...current, gunung_id: e.target.value })
                   }
                   className="w-full p-4 rounded-2xl border"
                   required
-                />
+                >
+                  <option value="">Pilih Gunung</option>
+                  {daftarGunung.map((gunung) => (
+                    <option key={gunung.id} value={String(gunung.id)}>
+                      {gunung.nama} (ID: {gunung.id})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* LOKASI */}

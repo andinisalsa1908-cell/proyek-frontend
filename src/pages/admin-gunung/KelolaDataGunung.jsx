@@ -246,9 +246,11 @@ const KelolaDataGunung = () => {
       <div className="bg-white rounded-3xl shadow-lg overflow-hidden border border-gray-100">
 
         {/* HEADER TABLE */}
-        <div className="grid grid-cols-8 bg-[#b9d1f1] px-6 py-4 font-bold text-[#24426d]">
+        <div className="grid grid-cols-9 bg-[#b9d1f1] px-6 py-4 font-bold text-[#24426d]">
 
           <div className="text-center">Foto</div>
+
+          <div className="text-center">ID</div>
 
           <div className="text-center">Nama</div>
 
@@ -275,7 +277,7 @@ const KelolaDataGunung = () => {
 
               <div
                 key={gunung.id}
-                className="grid grid-cols-8 px-6 py-5 items-center"
+                className="grid grid-cols-9 px-6 py-5 items-center"
               >
 
                 {/* FOTO */}
@@ -291,6 +293,11 @@ const KelolaDataGunung = () => {
                     className="w-20 h-20 object-cover rounded-xl"
                   />
 
+                </div>
+
+                {/* ID */}
+                <div className="text-center font-semibold text-[#24426d]">
+                  #{gunung.id}
                 </div>
 
                 {/* NAMA */}
