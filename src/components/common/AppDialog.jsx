@@ -39,6 +39,7 @@ const AppDialog = ({
   onConfirm,
   onCancel,
   loading = false,
+  confirmDisabled = false,
   showCancel = true,
   children,
 }) => {
@@ -96,7 +97,7 @@ const AppDialog = ({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             className={`px-6 py-2.5 rounded-full text-sm font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 ${style.confirm}`}
           >
             {loading ? 'Memproses...' : confirmLabel}

@@ -120,10 +120,13 @@ const KelolaPendaki = () => {
     const nama = item.user?.name || '-';
 
     if (confirmDialog.type === 'confirm') {
+      const belumBayar = !item.order_id;
       return {
         title: 'Konfirmasi Booking',
-        message: `Konfirmasi booking ${kode} milik ${nama}?`,
-        variant: 'primary',
+        message: belumBayar
+          ? `Booking ${kode} milik ${nama} belum memiliki transaksi pembayaran. Konfirmasi ditolak untuk mencegah tiket lolos tanpa bayar.`
+          : `Konfirmasi booking ${kode} milik ${nama}? Sistem akan memverifikasi pembayaran terlebih dahulu.`,
+        variant: belumBayar ? 'danger' : 'primary',
         confirmLabel: 'Konfirmasi'
       };
     }
@@ -157,6 +160,11 @@ const KelolaPendaki = () => {
   const submitConfirm = async () => {
     const { type, item } = confirmDialog;
     if (!type || !item) return;
+
+    if (type === 'confirm' && !item.order_id) {
+      showFeedback('danger', 'Belum Dibayar', 'Booking belum memiliki transaksi pembayaran. Konfirmasi dibatalkan.');
+      return;
+    }
 
     setConfirmLoading(true);
     setProcessingId(item.id);
@@ -468,6 +476,18 @@ const KelolaPendaki = () => {
                     {item.status}
                   </span>
 
+                  {item.status === 'pending' && !item.order_id && (
+                    <div className="text-[10px] text-red-500 font-bold mt-1 uppercase">
+                      Belum bayar
+                    </div>
+                  )}
+
+                  {item.status === 'pending' && item.order_id && (
+                    <div className="text-[10px] text-amber-600 font-bold mt-1 uppercase">
+                      Perlu verifikasi bayar
+                    </div>
+                  )}
+
                   {item.checkin_at && !item.checkout_at && (
                     <div className="text-[10px] text-green-600 font-bold mt-1 uppercase">
                       Sedang mendaki
@@ -500,9 +520,20 @@ const KelolaPendaki = () => {
         confirmLabel={getConfirmConfig().confirmLabel}
         cancelLabel="Batal"
         loading={confirmLoading}
+        confirmDisabled={confirmDialog.type === 'confirm' && !confirmDialog.item?.order_id}
         onConfirm={submitConfirm}
         onCancel={closeConfirm}
       >
+        {confirmDialog.type === 'confirm' && (
+          <div className={`rounded-2xl border px-4 py-3 text-sm ${confirmDialog.item?.order_id ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
+            {confirmDialog.item?.order_id ? (
+              <p><span className="font-semibold">Catatan:</span> Konfirmasi hanya akan berhasil jika pembayaran sudah lunas (diverifikasi ke Midtrans).</p>
+            ) : (
+              <p><span className="font-semibold">Tidak bisa dikonfirmasi.</span> Booking ini belum memiliki transaksi pembayaran. Minta pendaki menyelesaikan pembayaran terlebih dahulu.</p>
+            )}
+          </div>
+        )}
+
         {confirmDialog.type === 'cancel' && (
           <div className="space-y-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-gray-500">
