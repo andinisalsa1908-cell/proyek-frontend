@@ -247,7 +247,7 @@ export default function Home() {
       try {
         setLoadingPeralatan(true);
 
-        const sourceGunungs = gunungs.slice(0, 2);
+        const sourceGunungs = gunungs.slice(0, 6);
         const basecampResults = await Promise.allSettled(
           sourceGunungs.map((g) => getBasecampsByGunung(g.id))
         );
@@ -258,16 +258,17 @@ export default function Home() {
           const g = sourceGunungs[idx];
           const list = extractList(result.value);
           const arr = Array.isArray(list) ? list : [];
-          const basecamp = arr[0];
-          if (basecamp?.id && g?.id) {
-            basecampSources.push({
-              gunungId: g.id,
-              gunungNama: g?.nama || g?.nama_gunung || g?.name || "Gunung",
-              basecampId: basecamp.id,
-              basecampName:
-                basecamp?.nama || basecamp?.nama_basecamp || basecamp?.name || "Basecamp",
-            });
-          }
+          arr.slice(0, 2).forEach((basecamp) => {
+            if (basecamp?.id && g?.id) {
+              basecampSources.push({
+                gunungId: g.id,
+                gunungNama: g?.nama || g?.nama_gunung || g?.name || "Gunung",
+                basecampId: basecamp.id,
+                basecampName:
+                  basecamp?.nama || basecamp?.nama_basecamp || basecamp?.name || "Basecamp",
+              });
+            }
+          });
         });
 
         if (!basecampSources.length) {
@@ -275,26 +276,23 @@ export default function Home() {
           return;
         }
 
-        const peralatanResults = await Promise.allSettled(
-          basecampSources.map((src) => getPeralatanByBasecamp(src.basecampId))
-        );
-
-        const merged = [];
-        peralatanResults.forEach((result, idx) => {
-          if (result.status !== "fulfilled") return;
-          const src = basecampSources[idx];
-          const items = normalizePeralatan(result.value);
-          items.forEach((item) => merged.push({ ...item, ...src }));
-        });
-
-        const seen = new Set();
         const unique = [];
-        for (const item of merged) {
-          const key = `${item.basecampId}-${item.id}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          unique.push(item);
+        const seen = new Set();
+        for (const src of basecampSources) {
           if (unique.length >= 4) break;
+          try {
+            const result = await getPeralatanByBasecamp(src.basecampId);
+            const items = normalizePeralatan(result);
+            for (const item of items) {
+              const key = `${src.basecampId}-${item.id}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              unique.push({ ...item, ...src });
+              if (unique.length >= 4) break;
+            }
+          } catch (err) {
+            // lanjut ke basecamp berikutnya
+          }
         }
 
         setPeralatanPreview(unique);
