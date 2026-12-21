@@ -674,19 +674,24 @@ export default function Profile() {
 
       case "tentang":
         return (
-          <div className="max-w-3xl space-y-5 text-sm leading-relaxed text-slate-600">
-            <p>
-              <span className="font-semibold text-[#244275]">SummitGo</span> adalah platform untuk
-              mengakses informasi pendakian, memesan tiket, dan mengelola kebutuhan pendakian gunung.
-            </p>
+          <div className="max-w-3xl space-y-6 text-sm leading-relaxed text-slate-600">
             <div>
-              <p className="mb-3 text-sm font-bold text-[#1a325a]">Fitur utama</p>
+              <p>
+                <span className="font-semibold text-[#244275]">SummitGo</span> adalah platform pendakian yang membantu
+                pendaki merencanakan dan mengelola kebutuhan pendakian dalam satu tempat — dari mencari informasi gunung
+                sampai memesan tiket dan menyiapkan perlengkapan.
+              </p>
+            </div>
+
+            <div>
+              <p className="mb-3 text-sm font-bold text-[#1a325a]">Apa yang bisa kamu lakukan</p>
               <ul className="space-y-2">
                 {[
-                  "Informasi gunung, jalur, kuota, dan jadwal pendakian.",
-                  "Pemesanan tiket pendakian secara online.",
-                  "Penyewaan peralatan pendakian.",
-                  "Artikel dan panduan pendakian.",
+                  "Melihat informasi gunung: lokasi, deskripsi, jalur/basecamp, dan detail pendakian.",
+                  "Memesan tiket pendakian secara online sesuai basecamp dan tanggal naik.",
+                  "Menyewa peralatan pendakian (jika tersedia di basecamp).",
+                  "Melihat riwayat pemesanan, status tiket, dan pengajuan.",
+                  "Mendapatkan rekomendasi gunung/peralatan yang lebih sesuai dengan kebutuhanmu.",
                 ].map((t) => (
                   <li key={t} className="flex gap-3">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
@@ -695,43 +700,137 @@ export default function Profile() {
                 ))}
               </ul>
             </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <p className="text-sm font-bold text-[#1a325a]">Tujuan kami</p>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Membuat proses persiapan pendakian lebih mudah, rapi, dan transparan bagi pendaki maupun pengelola.
+              </p>
+            </div>
           </div>
         );
 
       case "syarat":
         return (
-          <div className="max-w-3xl text-sm leading-relaxed text-slate-600">
-            <ul className="space-y-3">
-              {[
-                "Pengguna wajib memberikan data yang benar saat pendaftaran dan pemesanan.",
-                "Pemesanan tiket mengikuti ketersediaan kuota dan ketentuan pengelola.",
-                "Penyewaan peralatan mengikuti ketersediaan stok dan ketentuan yang berlaku.",
-                "Pengguna bertanggung jawab atas keamanan akun masing-masing.",
-              ].map((t) => (
-                <li key={t} className="flex gap-3">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="max-w-3xl space-y-6 text-sm leading-relaxed text-slate-600">
+            <p className="text-slate-500">
+              Dengan menggunakan SummitGo, kamu menyetujui ketentuan berikut agar layanan berjalan aman dan tertib.
+            </p>
+
+            <div>
+              <p className="mb-3 text-sm font-bold text-[#1a325a]">Akun & Data</p>
+              <ul className="space-y-2">
+                {[
+                  "Pengguna wajib mengisi data yang benar dan dapat dipertanggungjawabkan.",
+                  "Pengguna bertanggung jawab menjaga kerahasiaan akun dan kata sandi.",
+                  "Aktivitas yang terjadi melalui akun menjadi tanggung jawab pemilik akun.",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="mb-3 text-sm font-bold text-[#1a325a]">Pemesanan Tiket</p>
+              <ul className="space-y-2">
+                {[
+                  "Pemesanan mengikuti kuota, jadwal, dan aturan yang berlaku di setiap gunung/basecamp.",
+                  "Pastikan data pendaki, tanggal naik, dan basecamp sudah benar sebelum melanjutkan pembayaran.",
+                  "Status pemesanan mengikuti proses sistem/pengelola (mis. menunggu pembayaran, dikonfirmasi, dibatalkan, selesai).",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="mb-3 text-sm font-bold text-[#1a325a]">Pembayaran, Pembatalan & Peralatan</p>
+              <ul className="space-y-2">
+                {[
+                  "Pembayaran diproses melalui metode yang tersedia di sistem.",
+                  "Pembatalan/reschedule mengikuti ketentuan status pesanan dan kebijakan pengelola/basecamp.",
+                  "Ketersediaan, harga sewa, dan stok peralatan ditentukan oleh basecamp.",
+                  "Pengguna wajib menjaga peralatan yang disewa dan mengikuti aturan pengembalian.",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-xs leading-relaxed text-slate-500">
+              SummitGo dapat memperbarui informasi, fitur, dan ketentuan layanan sewaktu-waktu. Versi terbaru akan ditampilkan di halaman ini.
+            </div>
           </div>
         );
 
       case "privasi":
         return (
-          <div className="max-w-3xl text-sm leading-relaxed text-slate-600">
-            <ul className="space-y-3">
-              {[
-                "Data akun digunakan untuk autentikasi dan pengelolaan profil.",
-                "Data pemesanan dan penyewaan digunakan untuk proses layanan.",
-                "Pengguna dapat memperbarui informasi profil melalui halaman ini.",
-              ].map((t) => (
-                <li key={t} className="flex gap-3">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="max-w-3xl space-y-6 text-sm leading-relaxed text-slate-600">
+            <p className="text-slate-500">
+              Kebijakan ini menjelaskan bagaimana SummitGo mengelola data kamu saat menggunakan layanan.
+            </p>
+
+            <div>
+              <p className="mb-3 text-sm font-bold text-[#1a325a]">Data yang dikumpulkan</p>
+              <ul className="space-y-2">
+                {[
+                  "Data akun: nama, email, nomor telepon, dan foto profil (jika diunggah).",
+                  "Data layanan: pemesanan tiket, penyewaan peralatan, pengajuan, dan preferensi profil.",
+                  "Data transaksi/aktivitas yang diperlukan untuk memproses dan menampilkan status layanan.",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="mb-3 text-sm font-bold text-[#1a325a]">Penggunaan data</p>
+              <ul className="space-y-2">
+                {[
+                  "Memproses login, autentikasi, dan pengelolaan akun.",
+                  "Memproses pemesanan tiket, penyewaan peralatan, dan pengajuan admin gunung.",
+                  "Menampilkan riwayat, status layanan, serta rekomendasi yang lebih relevan.",
+                  "Mengirim informasi penting terkait layanan (mis. status pemesanan/pengajuan).",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="mb-3 text-sm font-bold text-[#1a325a]">Keamanan & kontrol pengguna</p>
+              <ul className="space-y-2">
+                {[
+                  "Kami berupaya menjaga keamanan data dengan kontrol akses dan mekanisme autentikasi.",
+                  "Kamu dapat melihat dan memperbarui sebagian data profil melalui halaman Profil.",
+                  "Gunakan kata sandi yang kuat dan jangan bagikan kredensial akun kepada siapa pun.",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#244275]" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-xs leading-relaxed text-slate-500">
+              Kebijakan privasi dapat diperbarui seiring pengembangan layanan. Versi terbaru akan ditampilkan di halaman ini.
+            </div>
           </div>
         );
 
