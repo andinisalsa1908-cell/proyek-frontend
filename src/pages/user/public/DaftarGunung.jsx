@@ -54,8 +54,6 @@ export default function DaftarGunung() {
   const [refreshingRecommendations, setRefreshingRecommendations] =
     useState(false);
 
-  useRevealOnScroll([loading, error, gunungs.length]);
-
   useEffect(() => {
     const fetchGunungs = async () => {
       try {
@@ -165,6 +163,8 @@ export default function DaftarGunung() {
       return bScore - aScore;
     });
   }, [gunungs, recommendationMap, searchQuery, selectedLokasi]);
+
+  useRevealOnScroll([loading, error, gunungs.length, filteredGunungs.length, searchQuery, selectedLokasi]);
 
   return (
     <UserLayout>
