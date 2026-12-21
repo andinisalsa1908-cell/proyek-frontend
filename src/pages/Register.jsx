@@ -9,9 +9,7 @@ import {
 } from "../services/auth/authHelper";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 import PasswordInput from "../components/common/PasswordInput";
-
-const MOUNTAIN_IMAGE =
-  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
+import AuthHeroPanel from "../components/auth/AuthHeroPanel";
 
 const TURNSTILE_SITE_KEY = process.env.REACT_APP_TURNSTILE_SITE_KEY || "";
 
@@ -23,10 +21,10 @@ const initialForm = {
 };
 
 const inputClass =
-  "w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#244275]/30 focus:border-[#244275] text-sm";
+  "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#244275] focus:bg-white focus:ring-4 focus:ring-[#244275]/10";
 
 const labelClass =
-  "block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5";
+  "mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500";
 
 const getErrorMessages = (err) => {
   const data = err?.response?.data;
@@ -115,9 +113,12 @@ export default function Register() {
         if (user) {
           localStorage.setItem("user", JSON.stringify(user));
         }
-        setAutoLoggedIn(true);
+        // Auto-login: langsung masuk
+        redirectByRole(user || {});
+        return;
       }
 
+      setAutoLoggedIn(false);
       setSuccess(true);
     } catch (err) {
       console.log("ERROR REGISTER:", err.response?.data || err);
@@ -129,160 +130,129 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-6xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[760px]">
-        {/* KIRI: FOTO GUNUNG */}
-        <div className="relative hidden lg:block">
-          <img
-            src={MOUNTAIN_IMAGE}
-            alt="Pemandangan gunung"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0f2749]/90 via-[#244275]/60 to-[#244275]/20" />
-          <div className="relative z-10 h-full flex flex-col justify-between p-10 text-white">
-            <div>
-              <Link to="/" className="inline-flex items-center gap-3">
-                <span className="text-3xl font-black italic tracking-tight">
-                  SummitGo
-                </span>
-              </Link>
-              <p className="mt-3 text-blue-100/90 max-w-sm text-sm leading-relaxed">
-                Buat akun untuk memesan tiket pendakian, menyewa peralatan, dan
-                mengelola petualanganmu dalam satu platform.
-              </p>
-            </div>
+    <div className="min-h-screen bg-[#f6f8fb] px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto grid min-h-[calc(100vh-3rem)] w-full max-w-6xl overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.25)] lg:grid-cols-2">
+        <AuthHeroPanel
+          eyebrow="Buat Akun"
+          title={<>Mulai petualangan.<span className="mt-2 block text-[#f3e03b]">Satu akun untuk semua.</span></>}
+          subtitle="Buat akun untuk memesan tiket pendakian, menyewa peralatan, dan mengelola perjalananmu dalam satu platform."
+          points={[
+            { icon: User, title: "Daftar singkat", desc: "Cukup nama, email, dan password untuk mulai." },
+            { icon: ShieldCheck, title: "Data tetap aman", desc: "Informasi akunmu dikelola dengan aman." },
+          ]}
+        />
 
-            <div className="space-y-4">
-              <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 max-w-sm space-y-3">
-                <div className="flex items-start gap-3">
-                  <User size={18} className="mt-0.5 text-[#f3e03b]" />
-                  <div>
-                    <p className="text-sm font-semibold">Cukup daftar singkat</p>
-                    <p className="text-xs text-blue-100 mt-0.5">
-                      Nama, email, dan password sudah cukup untuk membuat akun.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <ShieldCheck size={18} className="mt-0.5 text-[#f3e03b]" />
-                  <div>
-                    <p className="text-sm font-semibold">
-                      Kami akan menjaga privasi anda
-                    </p>
-                    <p className="text-xs text-blue-100 mt-0.5">
-                      Buat akun untuk merasakan pengalaman terbaik.
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <p className="text-xs text-blue-100/70">
-                © {new Date().getFullYear()} SummitGo
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KANAN: FORM */}
         <div className="flex items-center justify-center p-6 sm:p-10 lg:p-12">
           <div className="w-full max-w-md">
             {success ? (
-              <div className="text-center space-y-5">
-                <div className="w-20 h-20 mx-auto rounded-full bg-green-50 text-green-600 flex items-center justify-center">
-                  <Check size={40} className="stroke-[2.5]" />
+              <div className="space-y-6 text-center">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
+                  <Check size={38} className="stroke-[2.5]" />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-extrabold text-[#244275]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-emerald-600/80">Berhasil</p>
+                  <h1 className="mt-2 text-2xl font-black tracking-tight text-[#1a325a]">
                     Pendaftaran Berhasil
                   </h1>
-                  <p className="text-slate-500 text-sm mt-2 leading-relaxed">
-                    Akun kamu sudah dibuat. Lengkapi data pendaki saat memesan
-                    tiket pendakian.
+                  <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                    Akun kamu sudah dibuat. Silakan masuk untuk mulai menggunakan SummitGo.
                   </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => navigate(autoLoggedIn ? "/" : "/login")}
-                  className="w-full py-3.5 rounded-xl bg-[#244275] hover:bg-[#1a325a] text-white font-bold text-sm shadow-md transition"
+                  className="w-full rounded-xl bg-[#244275] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#1a325a]"
                 >
                   {autoLoggedIn ? "Mulai Jelajahi" : "Masuk ke Akun"}
                 </button>
               </div>
             ) : (
               <>
-                <div className="mb-8 text-center lg:text-left">
-                  <div className="lg:hidden mb-4">
-                    <Link
-                      to="/"
-                      className="text-2xl font-black italic text-[#244275]"
-                    >
-                      SummitGo
+                <div className="mb-8">
+                  <div className="mb-6 lg:hidden">
+                    <Link to="/" className="text-2xl font-black italic tracking-tight text-[#244275]">
+                      Summit<span className="text-[#f3e03b]">Go</span>
                     </Link>
                   </div>
-                  <p className="text-sm font-semibold text-[#244275]/70 uppercase tracking-wider">
-                    Buat akun baru
-                  </p>
-                  <h1 className="text-3xl sm:text-4xl font-extrabold text-[#244275] mt-1">
-                    Daftar di SummitGo
+                  <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#244275]/60">Buat akun baru</p>
+                  <h1 className="mt-2 text-3xl font-black tracking-tight text-[#1a325a] sm:text-4xl">
+                    Daftar ke SummitGo
                   </h1>
-                  <p className="text-slate-500 text-sm mt-2">
-                    Daftar sekarang dan nikmati pengalaman terbaik di SummitGo.
+                  <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                    Lengkapi data di bawah untuk membuat akun.
                   </p>
                 </div>
 
-                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-2 flex gap-2 mb-6">
+                <div className="mb-6 flex gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1.5">
                   <button
                     type="button"
                     onClick={() => navigate("/login")}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-bold transition text-slate-500 hover:text-[#244275]"
+                    className="flex-1 rounded-xl py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-white/70 hover:text-[#244275]"
                   >
                     Login
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate("/register")}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-bold transition bg-white text-[#244275] shadow-sm"
+                    className="flex-1 rounded-xl bg-white py-2.5 text-sm font-bold text-[#244275] shadow-sm transition"
                   >
-                    Register
+                    Daftar
                   </button>
                 </div>
 
-                {errors.length > 0 ? (
-                  <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 space-y-1">
-                    {errors.map((message, idx) => (
-                      <p key={idx}>{message}</p>
-                    ))}
+                {errors.length > 0 && (
+                  <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                    {errors.length === 1 ? (
+                      <p>{errors[0]}</p>
+                    ) : (
+                      <ul className="list-disc space-y-1 pl-5">
+                        {errors.map((msg, idx) => (
+                          <li key={idx}>{msg}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                ) : null}
+                )}
+
+                <GoogleSignInButton
+                  onCredential={handleGoogleCredential}
+                  disabled={submitting}
+                  text="signup_with"
+                />
+
+                <div className="my-6 flex items-center gap-4">
+                  <div className="h-px flex-1 bg-slate-200" />
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">atau</span>
+                  <div className="h-px flex-1 bg-slate-200" />
+                </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className={labelClass}>Nama Lengkap</label>
-                      <input
-                        type="text"
-                        value={form.name}
-                        onChange={(e) => setField("name", e.target.value)}
-                        placeholder="Nama kamu"
-                        className={inputClass}
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <label className={labelClass}>Email</label>
-                      <input
-                        type="email"
-                        value={form.email}
-                        onChange={(e) => setField("email", e.target.value)}
-                        placeholder="nama@email.com"
-                        className={inputClass}
-                        required
-                      />
-                    </div>
+                  <div>
+                    <label className={labelClass}>Nama Lengkap</label>
+                    <input
+                      type="text"
+                      value={form.name}
+                      onChange={(e) => setField("name", e.target.value)}
+                      placeholder="Masukkan nama lengkap"
+                      className={inputClass}
+                      required
+                    />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className={labelClass}>Email</label>
+                    <input
+                      type="email"
+                      value={form.email}
+                      onChange={(e) => setField("email", e.target.value)}
+                      placeholder="nama@email.com"
+                      className={inputClass}
+                      required
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label className={labelClass}>Password</label>
                       <PasswordInput
@@ -294,14 +264,11 @@ export default function Register() {
                         required
                       />
                     </div>
-
                     <div>
                       <label className={labelClass}>Konfirmasi Password</label>
                       <PasswordInput
                         value={form.password_confirmation}
-                        onChange={(e) =>
-                          setField("password_confirmation", e.target.value)
-                        }
+                        onChange={(e) => setField("password_confirmation", e.target.value)}
                         placeholder="Ulangi password"
                         autoComplete="new-password"
                         className={inputClass}
@@ -310,47 +277,40 @@ export default function Register() {
                     </div>
                   </div>
 
-                  {TURNSTILE_SITE_KEY ? (
-                    <div className="flex justify-center py-1">
+                  {TURNSTILE_SITE_KEY && (
+                    <div className="flex justify-center rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3">
                       <Turnstile
                         ref={turnstileRef}
                         siteKey={TURNSTILE_SITE_KEY}
                         onSuccess={(token) => setCaptchaToken(token)}
                         onExpire={() => setCaptchaToken("")}
-                        onError={() => setCaptchaToken("")}
+                        onError={() => {
+                          setCaptchaToken("");
+                          setErrors(["CAPTCHA gagal dimuat. Coba muat ulang halaman."]);
+                        }}
                       />
                     </div>
-                  ) : null}
+                  )}
 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-3.5 rounded-xl bg-[#244275] hover:bg-[#1a325a] disabled:opacity-60 text-white font-bold text-sm shadow-md transition"
+                    className="mt-2 w-full rounded-xl bg-[#244275] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#1a325a] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                   >
-                    {submitting ? "Memproses..." : "Daftar Sekarang"}
+                    {submitting ? "Memproses..." : "Buat Akun"}
                   </button>
                 </form>
 
-                <div className="flex items-center gap-3 my-6">
-                  <div className="h-px flex-1 bg-slate-200" />
-                  <span className="text-xs text-slate-400 font-medium">atau</span>
-                  <div className="h-px flex-1 bg-slate-200" />
-                </div>
-
-                <GoogleSignInButton
-                  onCredential={handleGoogleCredential}
-                  onError={(message) => setErrors([message])}
-                  disabled={submitting}
-                  text="signup_with"
-                />
-
-                <p className="text-center text-sm text-slate-500 mt-6">
+                <p className="mt-6 text-center text-sm text-slate-500">
                   Sudah punya akun?{" "}
-                  <Link
-                    to="/login"
-                    className="font-bold text-[#244275] hover:underline"
-                  >
-                    Login
+                  <Link to="/login" className="font-bold text-[#244275] hover:underline">
+                    Masuk
+                  </Link>
+                </p>
+
+                <p className="mt-6 text-center text-xs text-slate-400">
+                  <Link to="/" className="transition hover:text-[#244275] hover:underline">
+                    Kembali ke beranda
                   </Link>
                 </p>
               </>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Turnstile } from "@marsidev/react-turnstile";
+import { Mountain, ShieldCheck, Ticket } from "lucide-react";
 import { googleLogin, login } from "../services/auth/authService";
 import {
   getAdminDashboardPath,
@@ -8,9 +9,8 @@ import {
 } from "../services/auth/authHelper";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 import PasswordInput from "../components/common/PasswordInput";
-
-const MOUNTAIN_IMAGE =
-  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1600&auto=format&fit=crop";
+import AppDialog from "../components/common/AppDialog";
+import AuthHeroPanel from "../components/auth/AuthHeroPanel";
 
 const TURNSTILE_SITE_KEY = process.env.REACT_APP_TURNSTILE_SITE_KEY || "";
 
@@ -19,6 +19,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [dialog, setDialog] = useState({ open: false, variant: "danger", title: "", message: "" });
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const turnstileRef = useRef(null);
@@ -31,13 +32,34 @@ const Login = () => {
       ? redirectParam
       : "";
 
+  const showDialog = (variant, title, message) =>
+    setDialog({ open: true, variant, title, message });
+  const closeDialog = () => setDialog((p) => ({ ...p, open: false }));
+
+  const redirectByRole = (user) => {
+    const role = getUserRole(user);
+    const adminPath = getAdminDashboardPath(role);
+
+    if (adminPath) {
+      navigate(adminPath, { replace: true });
+      return;
+    }
+
+    if (!role) {
+      navigate(safeRedirect || "/", { replace: true });
+      return;
+    }
+
+    navigate(safeRedirect || "/", { replace: true });
+  };
+
   useEffect(() => {
     const token = searchParams.get("token");
     const userParam = searchParams.get("user");
     const error = searchParams.get("error");
 
     if (error) {
-      alert(error);
+      showDialog("danger", "Login Gagal", error);
       return;
     }
 
@@ -80,28 +102,11 @@ const Login = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, safeRedirect]);
 
-  const redirectByRole = (user) => {
-    const role = getUserRole(user);
-    const adminPath = getAdminDashboardPath(role);
-
-    if (adminPath) {
-      navigate(adminPath, { replace: true });
-      return;
-    }
-
-    if (!role) {
-      navigate(safeRedirect || "/", { replace: true });
-      return;
-    }
-
-    navigate(safeRedirect || "/", { replace: true });
-  };
-
   const handleLogin = async (e) => {
     e.preventDefault();
 
     if (TURNSTILE_SITE_KEY && !captchaToken) {
-      alert("Silakan selesaikan verifikasi CAPTCHA terlebih dahulu.");
+      showDialog("primary", "Verifikasi Diperlukan", "Silakan selesaikan verifikasi CAPTCHA terlebih dahulu.");
       return;
     }
 
@@ -117,7 +122,7 @@ const Login = () => {
       const role = getUserRole(user);
 
       if (!role) {
-        alert("Role tidak ditemukan!");
+        showDialog("danger", "Role Tidak Ditemukan", "Akun kamu tidak memiliki role yang valid.");
         return;
       }
 
@@ -127,7 +132,7 @@ const Login = () => {
       console.log("ERROR:", err.response?.data || err);
       setCaptchaToken("");
       turnstileRef.current?.reset();
-      alert(err.response?.data?.message || "Login gagal!");
+      showDialog("danger", "Login Gagal", err.response?.data?.message || "Login gagal. Periksa email dan kata sandi kamu.");
     } finally {
       setSubmitting(false);
     }
@@ -140,9 +145,10 @@ const Login = () => {
       redirectByRole(res.user || res);
     } catch (err) {
       console.log("ERROR GOOGLE:", err.response?.data || err);
-      alert(
-        err.response?.data?.message ||
-          "Login dengan Google gagal. Silakan coba lagi."
+      showDialog(
+        "danger",
+        "Login Google Gagal",
+        err.response?.data?.message || "Login dengan Google gagal. Silakan coba lagi."
       );
     } finally {
       setSubmitting(false);
@@ -150,167 +156,144 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-6xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 min-h-[760px]">
-        {/* KIRI: FOTO GUNUNG */}
-        <div className="relative hidden lg:block">
-          <img
-            src={MOUNTAIN_IMAGE}
-            alt="Pemandangan gunung"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0f2749]/90 via-[#244275]/60 to-[#244275]/20" />
-          <div className="relative z-10 h-full flex flex-col justify-between p-10 text-white">
-            <div>
-              <Link to="/" className="inline-flex items-center gap-3">
-                <span className="text-3xl font-black italic tracking-tight">
-                  SummitGo
-                </span>
-              </Link>
-              <p className="mt-3 text-blue-100/90 max-w-sm text-sm leading-relaxed">
-                Temukan informasi gunung, pesan tiket pendakian, dan kelola
-                petualanganmu dalam satu platform.
-              </p>
-            </div>
+    <div className="min-h-screen bg-[#f6f8fb] px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto grid min-h-[calc(100vh-3rem)] w-full max-w-6xl overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.25)] lg:grid-cols-2">
+        <AuthHeroPanel
+          eyebrow="Masuk ke Akun"
+          title={<>Naik lebih siap.<span className="mt-2 block text-[#f3e03b]">Mulai dari sini.</span></>}
+          subtitle="Masuk untuk memesan tiket pendakian, kelola perjalanan, dan lanjutkan rencana petualanganmu."
+          points={[
+            { icon: Ticket, title: "Booking terintegrasi", desc: "Pesan tiket resmi dalam satu alur." },
+            { icon: Mountain, title: "Info gunung lengkap", desc: "Jalur, kuota, dan basecamp." },
+            { icon: ShieldCheck, title: "Akun aman", desc: "Data dan aktivitas pendakianmu tersimpan rapi." },
+          ]}
+        />
 
-            <div className="space-y-4">
-              <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 max-w-sm">
-                <p className="text-sm font-semibold text-white">
-                  Jelajahi gunung favoritmu
-                </p>
-                <p className="text-xs text-blue-100 mt-1 leading-relaxed">
-                  Informasi jalur, kuota, pemesanan tiket, dan layanan pendakian
-                  yang terintegrasi untuk para pendaki.
-                </p>
-              </div>
-              <p className="text-xs text-blue-100/70">
-                © {new Date().getFullYear()} SummitGo
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KANAN: FORM */}
         <div className="flex items-center justify-center p-6 sm:p-10 lg:p-12">
           <div className="w-full max-w-md">
-            <div className="mb-8 text-center lg:text-left">
-              <div className="lg:hidden mb-4">
-                <Link to="/" className="text-2xl font-black italic text-[#244275]">
-                  SummitGo
+            <div className="mb-8">
+              <div className="mb-6 lg:hidden">
+                <Link to="/" className="text-2xl font-black italic tracking-tight text-[#244275]">
+                  Summit<span className="text-[#f3e03b]">Go</span>
                 </Link>
               </div>
-              <p className="text-sm font-semibold text-[#244275]/70 uppercase tracking-wider">
-                Masuk ke akun
-              </p>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-[#244275] mt-1">
-                Selamat Datang Kembali
+              <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#244275]/60">Selamat datang kembali</p>
+              <h1 className="mt-2 text-3xl font-black tracking-tight text-[#1a325a] sm:text-4xl">
+                Masuk ke SummitGo
               </h1>
-              <p className="text-slate-500 text-sm mt-2">
+              <p className="mt-2 text-sm leading-relaxed text-slate-500">
                 Masuk untuk melanjutkan rencana pendakianmu.
               </p>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-2 flex gap-2 mb-6">
+            <div className="mb-6 flex gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1.5">
               <button
                 type="button"
                 onClick={() => navigate("/login")}
-                className="flex-1 py-2.5 rounded-xl text-sm font-bold transition bg-white text-[#244275] shadow-sm"
+                className="flex-1 rounded-xl bg-white py-2.5 text-sm font-bold text-[#244275] shadow-sm transition"
               >
                 Login
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/register")}
-                className="flex-1 py-2.5 rounded-xl text-sm font-bold transition text-slate-500 hover:text-[#244275]"
+                className="flex-1 rounded-xl py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-white/70 hover:text-[#244275]"
               >
-                Register
+                Daftar
               </button>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            <form onSubmit={handleLogin} className="space-y-5">
+              <div className="space-y-2">
+                <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                   Email
                 </label>
                 <input
                   type="email"
                   placeholder="nama@email.com"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#244275] focus:bg-white focus:ring-4 focus:ring-[#244275]/10"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#244275]/30 focus:border-[#244275] text-sm"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <div className="space-y-2">
+                <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                   Password
                 </label>
                 <PasswordInput
-                  placeholder="Masukkan password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan password"
                   autoComplete="current-password"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#244275] focus:bg-white focus:ring-4 focus:ring-[#244275]/10"
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#244275]/30 focus:border-[#244275] text-sm"
                 />
               </div>
 
-              <div className="flex justify-end">
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-semibold text-[#244275] hover:underline"
-                >
-                  Lupa password?
-                </Link>
-              </div>
-
-              {TURNSTILE_SITE_KEY ? (
-                <div className="flex justify-center py-1">
+              {TURNSTILE_SITE_KEY && (
+                <div className="flex justify-center rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3">
                   <Turnstile
                     ref={turnstileRef}
                     siteKey={TURNSTILE_SITE_KEY}
                     onSuccess={(token) => setCaptchaToken(token)}
                     onExpire={() => setCaptchaToken("")}
-                    onError={() => setCaptchaToken("")}
+                    onError={() => {
+                      setCaptchaToken("");
+                      showDialog("danger", "CAPTCHA Gagal", "CAPTCHA gagal dimuat. Coba muat ulang halaman.");
+                    }}
                   />
                 </div>
-              ) : null}
+              )}
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 rounded-xl bg-[#244275] hover:bg-[#1a325a] disabled:opacity-60 text-white font-bold text-sm shadow-md transition"
+                className="w-full rounded-xl bg-[#244275] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#1a325a] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
               >
                 {submitting ? "Memproses..." : "Masuk"}
               </button>
             </form>
 
-            <div className="flex items-center gap-3 my-6">
+            <div className="my-6 flex items-center gap-4">
               <div className="h-px flex-1 bg-slate-200" />
-              <span className="text-xs text-slate-400 font-medium">atau</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">atau</span>
               <div className="h-px flex-1 bg-slate-200" />
             </div>
 
             <GoogleSignInButton
               onCredential={handleGoogleCredential}
-              onError={(message) => alert(message)}
               disabled={submitting}
-              text="continue_with"
+              text="signin_with"
             />
 
-            <p className="text-center text-sm text-slate-500 mt-6">
+            <p className="mt-7 text-center text-sm text-slate-500">
               Belum punya akun?{" "}
-              <Link
-                to="/register"
-                className="font-bold text-[#244275] hover:underline"
-              >
-                Daftar
+              <Link to="/register" className="font-bold text-[#244275] hover:underline">
+                Daftar sekarang
+              </Link>
+            </p>
+
+            <p className="mt-6 text-center text-xs text-slate-400">
+              <Link to="/" className="transition hover:text-[#244275] hover:underline">
+                Kembali ke beranda
               </Link>
             </p>
           </div>
         </div>
       </div>
+
+      <AppDialog
+        open={dialog.open}
+        variant={dialog.variant}
+        title={dialog.title}
+        message={dialog.message}
+        confirmLabel="OK"
+        showCancel={false}
+        onConfirm={closeDialog}
+        onCancel={closeDialog}
+      />
     </div>
   );
 };
