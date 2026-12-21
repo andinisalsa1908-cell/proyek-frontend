@@ -329,7 +329,11 @@ export default function Profile() {
 
     try {
       setSaving(true);
-      await changePassword(passwordForm);
+      await changePassword({
+        current_password: passwordForm.current_password,
+        new_password: passwordForm.password,
+        new_password_confirmation: passwordForm.password_confirmation,
+      });
       setPasswordForm({
         current_password: "",
         password: "",
