@@ -253,13 +253,15 @@ export default function DaftarGunung() {
               </div>
 
               <div className="flex items-start gap-2 md:w-72 md:items-center">
-                <WilayahSelect
-                  value={selectedLokasi}
-                  options={lokasiStats.options}
-                  counts={lokasiStats.counts}
-                  total={gunungs.length}
-                  onChange={setSelectedLokasi}
-                />
+                <div className="min-w-0 flex-1">
+                  <WilayahSelect
+                    value={selectedLokasi}
+                    options={lokasiStats.options}
+                    counts={lokasiStats.counts}
+                    total={gunungs.length}
+                    onChange={setSelectedLokasi}
+                  />
+                </div>
 
                 {hasActiveFilters ? (
                   <button
