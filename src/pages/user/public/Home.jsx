@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { A11y, Keyboard } from "swiper/modules";
-import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/css";
 import {
   ArrowDown,
   ArrowRight,
@@ -196,14 +193,9 @@ export default function Home() {
   const [promoPaused, setPromoPaused] = useState(false);
   const [copiedCode, setCopiedCode] = useState("");
   const [gunungIndex, setGunungIndex] = useState(0);
-  const [gunungEdge, setGunungEdge] = useState({
-    beginning: true,
-    end: false,
-  });
   const [peralatanPreview, setPeralatanPreview] = useState([]);
   const [loadingPeralatan, setLoadingPeralatan] = useState(true);
 
-  const gunungSwiperRef = useRef(null);
   const touchStartX = useRef(null);
   const copiedTimer = useRef(null);
 
@@ -339,32 +331,26 @@ export default function Home() {
 
   const gunungPopuler = useMemo(() => gunungs.slice(0, 8), [gunungs]);
 
-  const syncGunungState = (swiper) => {
-    if (!swiper) return;
-
-    setGunungIndex(swiper.realIndex ?? 0);
-    setGunungEdge({
-      beginning: swiper.isBeginning,
-      end: swiper.isEnd,
-    });
+  const prevGunung = () => {
+    if (gunungPopuler.length <= 1) return;
+    setGunungIndex((prev) => (prev === 0 ? gunungPopuler.length - 1 : prev - 1));
+  };
+  const nextGunung = () => {
+    if (gunungPopuler.length <= 1) return;
+    setGunungIndex((prev) => (prev === gunungPopuler.length - 1 ? 0 : prev + 1));
   };
 
-  const handleGunungSwiper = (swiper) => {
-    gunungSwiperRef.current = swiper;
-    syncGunungState(swiper);
-  };
-
-  const prevGunung = () => gunungSwiperRef.current?.slidePrev();
-  const nextGunung = () => gunungSwiperRef.current?.slideNext();
-
-  const gunungLooping = gunungPopuler.length >= 6;
-  const canPrevGunung =
-    gunungPopuler.length > 1 && (gunungLooping || !gunungEdge.beginning);
-  const canNextGunung =
-    gunungPopuler.length > 1 && (gunungLooping || !gunungEdge.end);
+  const canPrevGunung = gunungPopuler.length > 1;
+  const canNextGunung = gunungPopuler.length > 1;
   const gunungProgress = gunungPopuler.length
     ? ((gunungIndex + 1) / gunungPopuler.length) * 100
     : 0;
+
+  useEffect(() => {
+    if (gunungPopuler.length > 0 && gunungIndex >= gunungPopuler.length) {
+      setGunungIndex(0);
+    }
+  }, [gunungIndex, gunungPopuler.length]);
 
   const prevPromo = () => {
     if (promos.length === 0) return;
@@ -472,8 +458,8 @@ export default function Home() {
               className="hero-stagger text-[2.6rem] font-black leading-[0.95] tracking-tight sm:text-6xl lg:text-[5.2rem]"
               style={{ "--delay": "180ms" }}
             >
-              Naik lebih siap.
-              <span className="mt-2 block text-[#f3e03b]">Pulang lebih cerita.</span>
+              Temukan Gunungmu.
+              <span className="mt-2 block text-[#f3e03b]">Mulai Petualanganmu.</span>
             </h1>
 
             <p
@@ -801,30 +787,86 @@ export default function Home() {
               </div>
             ) : gunungPopuler.length > 0 ? (
               <>
-                <Swiper
-                  modules={[Keyboard, A11y]}
-                  className="gunung-swiper text-left"
-                  onSwiper={handleGunungSwiper}
-                  onSlideChange={syncGunungState}
-                  spaceBetween={20}
-                  slidesPerView="auto"
-                  speed={600}
-                  loop={gunungLooping}
-                  watchOverflow
-                  grabCursor
-                  keyboard={{ enabled: true }}
-                  a11y={{ enabled: true }}
-                >
-                  {gunungPopuler.map((gunung) => (
-                    <SwiperSlide key={gunung.id} style={{ width: "auto" }}>
-                      <div className="w-[300px] max-w-[82vw] sm:w-[330px]">
-                        <CardGunung gunung={gunung} />
-                      </div>
-                    </SwiperSlide>
-                  ))}
-                </Swiper>
+                <div className="relative mx-auto max-w-5xl px-2 sm:px-8">
+                  <div className="relative flex min-h-[430px] items-center justify-center overflow-visible sm:min-h-[460px]">
+                    {gunungPopuler.map((gunung, idx) => {
+                      const total = gunungPopuler.length;
+                      let diff = idx - gunungIndex;
+                      if (diff > total / 2) diff -= total;
+                      if (diff < -total / 2) diff += total;
 
-                <div className="mt-6 flex items-center gap-4 px-1">
+                      const isActive = diff === 0;
+                      const isPrev = diff === -1;
+                      const isNext = diff === 1;
+                      const isVisible = isActive || isPrev || isNext;
+
+                      let transform = "translateX(0px) scale(0.72)";
+                      let zIndex = 0;
+                      let opacity = 0;
+                      let filter = "blur(2px)";
+                      let pointer = "none";
+
+                      if (isActive) {
+                        transform = "translateX(0px) scale(1) rotate(0deg)";
+                        zIndex = 30;
+                        opacity = 1;
+                        filter = "none";
+                        pointer = "auto";
+                      } else if (isPrev) {
+                        transform = "translateX(-62%) scale(0.84) rotate(-4deg)";
+                        zIndex = 20;
+                        opacity = 0.72;
+                        filter = "saturate(0.7) brightness(0.96)";
+                        pointer = "auto";
+                      } else if (isNext) {
+                        transform = "translateX(62%) scale(0.84) rotate(4deg)";
+                        zIndex = 20;
+                        opacity = 0.72;
+                        filter = "saturate(0.7) brightness(0.96)";
+                        pointer = "auto";
+                      }
+
+                      return (
+                        <div
+                          key={gunung.id}
+                          className="absolute w-[290px] max-w-[78vw] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[330px]"
+                          style={{
+                            transform,
+                            zIndex,
+                            opacity: isVisible ? opacity : 0,
+                            filter,
+                            pointerEvents: pointer,
+                          }}
+                          onClick={() => {
+                            if (isPrev) prevGunung();
+                            if (isNext) nextGunung();
+                          }}
+                          onKeyDown={(e) => {
+                            if ((isPrev || isNext) && (e.key === "Enter" || e.key === " ")) {
+                              e.preventDefault();
+                              if (isPrev) prevGunung();
+                              if (isNext) nextGunung();
+                            }
+                          }}
+                          role={isPrev || isNext ? "button" : undefined}
+                          tabIndex={isPrev || isNext ? 0 : -1}
+                          aria-label={isPrev ? `Lihat ${gunung.nama}` : isNext ? `Lihat ${gunung.nama}` : undefined}
+                        >
+                          <div className={isActive ? "" : "cursor-pointer select-none"}>
+                            <div className={isActive ? "" : "pointer-events-none"}>
+                              <CardGunung gunung={gunung} />
+                            </div>
+                          </div>
+                          {!isActive && isVisible && (
+                            <div className="pointer-events-none absolute inset-0 rounded-[inherit]" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mx-auto mt-6 flex max-w-3xl items-center gap-4 px-1">
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
                     <div
                       className="h-full rounded-full bg-[#244275] transition-[width] duration-500 ease-out"
