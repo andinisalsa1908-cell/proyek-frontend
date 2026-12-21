@@ -195,6 +195,9 @@ export default function Home() {
   const [gunungIndex, setGunungIndex] = useState(0);
   const [peralatanPreview, setPeralatanPreview] = useState([]);
   const [loadingPeralatan, setLoadingPeralatan] = useState(true);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false
+  );
 
   const touchStartX = useRef(null);
   const copiedTimer = useRef(null);
@@ -328,6 +331,19 @@ export default function Home() {
 
     return () => window.clearInterval(timer);
   }, [promos.length, promoPaused, currentPromoIndex]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const onChange = (e) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    if (mq.addEventListener) mq.addEventListener("change", onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener("change", onChange);
+      else mq.removeListener(onChange);
+    };
+  }, []);
 
   const gunungPopuler = useMemo(() => gunungs.slice(0, 8), [gunungs]);
 
@@ -787,8 +803,8 @@ export default function Home() {
               </div>
             ) : gunungPopuler.length > 0 ? (
               <>
-                <div className="relative mx-auto max-w-5xl px-2 sm:px-8">
-                  <div className="relative flex min-h-[430px] items-center justify-center overflow-visible sm:min-h-[460px]">
+                <div className="relative mx-auto max-w-5xl overflow-x-clip px-1 sm:px-8">
+                  <div className="relative flex min-h-[420px] items-center justify-center sm:min-h-[460px]">
                     {gunungPopuler.map((gunung, idx) => {
                       const total = gunungPopuler.length;
                       let diff = idx - gunungIndex;
@@ -799,6 +815,10 @@ export default function Home() {
                       const isPrev = diff === -1;
                       const isNext = diff === 1;
                       const isVisible = isActive || isPrev || isNext;
+
+                      const sideOffset = isMobile ? "38%" : "62%";
+                      const sideScale = isMobile ? "0.8" : "0.84";
+                      const sideRotate = isMobile ? "3deg" : "4deg";
 
                       let transform = "translateX(0px) scale(0.72)";
                       let zIndex = 0;
@@ -813,15 +833,15 @@ export default function Home() {
                         filter = "none";
                         pointer = "auto";
                       } else if (isPrev) {
-                        transform = "translateX(-62%) scale(0.84) rotate(-4deg)";
+                        transform = `translateX(-${sideOffset}) scale(${sideScale}) rotate(-${sideRotate})`;
                         zIndex = 20;
-                        opacity = 0.72;
+                        opacity = isMobile ? 0.45 : 0.72;
                         filter = "saturate(0.7) brightness(0.96)";
                         pointer = "auto";
                       } else if (isNext) {
-                        transform = "translateX(62%) scale(0.84) rotate(4deg)";
+                        transform = `translateX(${sideOffset}) scale(${sideScale}) rotate(${sideRotate})`;
                         zIndex = 20;
-                        opacity = 0.72;
+                        opacity = isMobile ? 0.45 : 0.72;
                         filter = "saturate(0.7) brightness(0.96)";
                         pointer = "auto";
                       }
@@ -829,7 +849,7 @@ export default function Home() {
                       return (
                         <div
                           key={gunung.id}
-                          className="absolute w-[290px] max-w-[78vw] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[330px]"
+                          className="absolute w-[280px] max-w-[76vw] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[330px]"
                           style={{
                             transform,
                             zIndex,
@@ -857,9 +877,6 @@ export default function Home() {
                               <CardGunung gunung={gunung} />
                             </div>
                           </div>
-                          {!isActive && isVisible && (
-                            <div className="pointer-events-none absolute inset-0 rounded-[inherit]" />
-                          )}
                         </div>
                       );
                     })}

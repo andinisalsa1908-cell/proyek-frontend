@@ -420,45 +420,58 @@ export default function SewaPeralatan() {
                           const qty = Number(selected[item.id] || 0);
                           const stokNum = Number(matched?.stok ?? item.stok ?? 0);
                           const habis = Number.isFinite(stokNum) && stokNum <= 0;
+                          const gambar = resolveImage(
+                            matched?.gambar || item.gambar || item.foto || item.image || item.foto_utama
+                          );
                           return (
-                            <div key={item.id} className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
-                              <p className="truncate text-sm font-bold text-[#1a325a]">{item.nama_alat}</p>
-                              <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">{item.kategori || "Peralatan"}</p>
-                              <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">{item.reason}</p>
-                              <div className="mt-3 flex items-center justify-between gap-2">
-                                <span className="text-sm font-bold text-[#244275]">
-                                  Rp {Number(item.harga_sewa || 0).toLocaleString("id-ID")}
-                                </span>
-                                {matched ? (
-                                  qty > 0 ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleBatalPilih(matched.id)}
-                                      className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
-                                    >
-                                      Hapus
-                                    </button>
+                            <div key={item.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/50">
+                              <div className="h-32 overflow-hidden bg-slate-100">
+                                <img
+                                  src={gambar}
+                                  alt={item.nama_alat || "Peralatan"}
+                                  className="h-full w-full object-cover"
+                                  loading="lazy"
+                                />
+                              </div>
+                              <div className="p-4">
+                                <p className="truncate text-sm font-bold text-[#1a325a]">{item.nama_alat}</p>
+                                <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">{item.kategori || "Peralatan"}</p>
+                                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">{item.reason}</p>
+                                <div className="mt-3 flex items-center justify-between gap-2">
+                                  <span className="text-sm font-bold text-[#244275]">
+                                    Rp {Number(item.harga_sewa || 0).toLocaleString("id-ID")}
+                                  </span>
+                                  {matched ? (
+                                    qty > 0 ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleBatalPilih(matched.id)}
+                                        className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                                      >
+                                        Hapus
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          logRecommendationEvent({
+                                            event_type: "click",
+                                            target_type: "equipment",
+                                            target_id: item.id,
+                                            metadata: { source_page: "sewa-peralatan", basecamp_id: bookingBasecampId },
+                                          }).catch(() => {});
+                                          handleUbahJumlah(matched, 1);
+                                        }}
+                                        disabled={habis}
+                                        className="rounded-lg bg-[#244275] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1a325a] disabled:opacity-50"
+                                      >
+                                        {habis ? "Habis" : "Tambah"}
+                                      </button>
+                                    )
                                   ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        logRecommendationEvent({
-                                          event_type: "click",
-                                          target_type: "equipment",
-                                          target_id: item.id,
-                                          metadata: { source_page: "sewa-peralatan", basecamp_id: bookingBasecampId },
-                                        }).catch(() => {});
-                                        handleUbahJumlah(matched, 1);
-                                      }}
-                                      disabled={habis}
-                                      className="rounded-lg bg-[#244275] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1a325a] disabled:opacity-50"
-                                    >
-                                      {habis ? "Habis" : "Tambah"}
-                                    </button>
-                                  )
-                                ) : (
-                                  <span className="text-xs text-slate-400">Stok: {item.stok ?? 0}</span>
-                                )}
+                                    <span className="text-xs text-slate-400">Stok: {item.stok ?? 0}</span>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           );
