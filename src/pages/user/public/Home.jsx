@@ -17,7 +17,6 @@ import {
   MapPinned,
   Mountain,
   ShieldCheck,
-  Smartphone,
   Ticket,
   TicketPercent,
 } from "lucide-react";
@@ -35,8 +34,8 @@ const extractList = (res) =>
 const PROMO_INTERVAL_MS = 6000;
 
 // Ganti URL ini saat link unduhan aplikasi sudah tersedia.
-const APP_DOWNLOAD_URL = "#";
-const APP_PLAY_STORE_URL = "#";
+const APP_DOWNLOAD_URL =
+  "https://github.com/hafis46921-netizen/pendakian_mobile/releases/download/v1.0.3/app-release.apk";
 
 const formatRupiah = (value) =>
   `Rp ${Number(value || 0).toLocaleString("id-ID")}`;
@@ -1020,9 +1019,11 @@ export default function Home() {
                     })}
                   </div>
 
-                  <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                  <div className="mt-6">
                     <a
                       href={APP_DOWNLOAD_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="group inline-flex items-center gap-2.5 rounded-xl bg-[#f3e03b] px-4 py-2.5 text-[#1a325a] shadow-[0_10px_24px_-10px_rgba(243,224,59,0.65)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-yellow-300"
                     >
                       <Download size={18} className="shrink-0" />
@@ -1032,20 +1033,6 @@ export default function Home() {
                         </span>
                         <span className="mt-0.5 block text-[13px] font-extrabold tracking-wide">
                           APK Android
-                        </span>
-                      </span>
-                    </a>
-                    <a
-                      href={APP_PLAY_STORE_URL}
-                      className="group inline-flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/10"
-                    >
-                      <Smartphone size={18} className="shrink-0 text-[#f3e03b]" />
-                      <span className="text-left leading-none">
-                        <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-slate-300">
-                          Segera di
-                        </span>
-                        <span className="mt-0.5 block text-[13px] font-extrabold tracking-wide">
-                          Google Play
                         </span>
                       </span>
                     </a>
