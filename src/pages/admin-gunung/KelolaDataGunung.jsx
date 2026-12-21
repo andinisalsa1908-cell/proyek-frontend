@@ -382,31 +382,34 @@ const KelolaDataGunung = () => {
       {/* MODAL */}
       {showModal && (
 
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
 
           <div
             className="absolute inset-0"
             onClick={() => setShowModal(false)}
           />
 
-          <div className="relative bg-white w-full max-w-2xl rounded-3xl shadow-2xl p-8 z-10">
+          <div className="relative bg-white w-full max-w-2xl rounded-3xl shadow-2xl z-10 max-h-[90vh] flex flex-col overflow-hidden">
 
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-4 right-5 text-gray-500 hover:text-red-500"
-            >
-              <X />
-            </button>
+            <div className="flex items-center justify-between gap-4 px-8 py-5 border-b border-gray-100 shrink-0">
+              <h2 className="text-2xl font-bold text-[#24426d]">
+                {isEditMode
+                  ? "Edit Gunung"
+                  : "Tambah Gunung"}
+              </h2>
 
-            <h2 className="text-2xl font-bold text-[#24426d] mb-6">
-              {isEditMode
-                ? "Edit Gunung"
-                : "Tambah Gunung"}
-            </h2>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="text-gray-500 hover:text-red-500"
+              >
+                <X />
+              </button>
+            </div>
 
             <form
               onSubmit={handleSave}
-              className="grid grid-cols-1 md:grid-cols-2 gap-5"
+              className="overflow-y-auto px-8 py-6 grid grid-cols-1 md:grid-cols-2 gap-5"
             >
 
               {/* NAMA */}

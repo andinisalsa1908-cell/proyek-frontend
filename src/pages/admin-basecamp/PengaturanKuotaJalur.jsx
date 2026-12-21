@@ -463,26 +463,29 @@ const PengaturanKuotaJalur = () => {
 
       {/* MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
 
           <div
             className="absolute inset-0"
             onClick={closeModal}
           />
 
-          <div className="relative bg-white w-full max-w-xl rounded-3xl shadow-2xl p-8 z-10">
-            <button
-              onClick={closeModal}
-              className="absolute top-4 right-5 text-gray-500 hover:text-red-500"
-            >
-              <X />
-            </button>
+          <div className="relative bg-white w-full max-w-xl rounded-3xl shadow-2xl z-10 max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between gap-4 px-8 py-5 border-b border-gray-100 shrink-0">
+              <h2 className="text-2xl font-bold text-[#24426d]">
+                {isEdit ? "Edit Kuota" : "Tambah Kuota"}
+              </h2>
 
-            <h2 className="text-2xl font-bold text-[#24426d] mb-6">
-              {isEdit ? "Edit Kuota" : "Tambah Kuota"}
-            </h2>
+              <button
+                type="button"
+                onClick={closeModal}
+                className="text-gray-500 hover:text-red-500"
+              >
+                <X />
+              </button>
+            </div>
 
-            <form onSubmit={handleSave} className="space-y-4">
+            <form onSubmit={handleSave} className="overflow-y-auto px-8 py-6 space-y-4">
               <div className="space-y-2">
                 <label className="font-medium text-gray-700">
                   Tanggal
