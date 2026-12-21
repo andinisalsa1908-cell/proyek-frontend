@@ -32,7 +32,7 @@ const PROMO_INTERVAL_MS = 6000;
 
 // Ganti URL ini saat link unduhan aplikasi sudah tersedia.
 const APP_DOWNLOAD_URL =
-  "https://github.com/hafis46921-netizen/pendakian_mobile/releases/download/v1.0.3/app-release.apk";
+  "https://github.com/hafis46921-netizen/pendakian_mobile/releases/download/v1.0.4/app-release.apk";
 
 const formatRupiah = (value) =>
   `Rp ${Number(value || 0).toLocaleString("id-ID")}`;

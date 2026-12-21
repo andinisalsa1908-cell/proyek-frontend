@@ -25,12 +25,6 @@ const FacebookIcon = ({ size = 14 }) => (
   </svg>
 );
 
-const TwitterIcon = ({ size = 14 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.4L6.2 22H3l7.3-8.4L2 2h6.4l4.4 5.8L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z" />
-  </svg>
-);
-
 const Footer = () => {
   const tahun = new Date().getFullYear();
 
@@ -56,7 +50,7 @@ const Footer = () => {
 
           <div className="mt-5 flex gap-2.5">
             <a
-              href="https://www.instagram.com/"
+              href="https://www.instagram.com/politekniknegeriindramayu?cnvx=bDBoYW1kYW1vbmJz"
               target="_blank"
               rel="noreferrer"
               aria-label="Instagram SummitGo"
@@ -65,22 +59,13 @@ const Footer = () => {
               <InstagramIcon />
             </a>
             <a
-              href="https://www.facebook.com/"
+              href="https://www.facebook.com/share/1JiuwNP6pd/"
               target="_blank"
               rel="noreferrer"
               aria-label="Facebook SummitGo"
               className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-slate-300 transition-all hover:bg-[#f3e03b] hover:text-[#244275]"
             >
               <FacebookIcon />
-            </a>
-            <a
-              href="https://twitter.com/"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Twitter SummitGo"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-slate-300 transition-all hover:bg-[#f3e03b] hover:text-[#244275]"
-            >
-              <TwitterIcon />
             </a>
           </div>
         </div>
@@ -96,11 +81,6 @@ const Footer = () => {
             <li>
               <Link to="/gunung" className="transition-colors hover:text-white">
                 Daftar Gunung
-              </Link>
-            </li>
-            <li>
-              <Link to="/artikel" className="transition-colors hover:text-white">
-                Artikel Pendakian
               </Link>
             </li>
           </ul>
