@@ -29,6 +29,7 @@ const KelolaBasecamp = () => {
     nama: "",
     gunung_id: "",
     lokasi: "",
+    deskripsi: "",
     latitude: "",
     longitude: "",
     foto_utama: null,
@@ -103,6 +104,7 @@ const KelolaBasecamp = () => {
       formData.append("nama", current.nama);
       formData.append("gunung_id", current.gunung_id);
       formData.append("lokasi", current.lokasi);
+      formData.append("deskripsi", current.deskripsi ?? "");
 
       // Koordinat dipakai sebagai titik pusat basecamp pada peta tracking.
       formData.append("latitude", current.latitude ?? "");
@@ -126,6 +128,7 @@ const KelolaBasecamp = () => {
         nama: "",
         gunung_id: "",
         lokasi: "",
+        deskripsi: "",
         latitude: "",
         longitude: "",
         foto_utama: null,
@@ -157,6 +160,7 @@ const KelolaBasecamp = () => {
       nama: item.nama,
       gunung_id: item.gunung_id,
       lokasi: item.lokasi,
+      deskripsi: item.deskripsi || "",
       latitude: item.latitude ?? "",
       longitude: item.longitude ?? "",
       foto_utama: null,
@@ -239,6 +243,7 @@ const KelolaBasecamp = () => {
               nama: "",
               gunung_id: "",
               lokasi: "",
+              deskripsi: "",
               latitude: "",
               longitude: "",
               foto_utama: null,
@@ -408,6 +413,20 @@ const KelolaBasecamp = () => {
                   }
                   className="w-full p-4 rounded-2xl border"
                   required
+                />
+              </div>
+
+              {/* DESKRIPSI */}
+              <div className="md:col-span-2 space-y-2">
+                <label>Deskripsi</label>
+                <textarea
+                  rows={3}
+                  placeholder="Deskripsi singkat basecamp"
+                  value={current.deskripsi ?? ""}
+                  onChange={(e) =>
+                    setCurrent({ ...current, deskripsi: e.target.value })
+                  }
+                  className="w-full p-4 rounded-2xl border resize-y"
                 />
               </div>
 
