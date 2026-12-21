@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowRight, MapPin, Package, Sparkles } from "lucide-react";
+import { ArrowRight, MapPin, Sparkles } from "lucide-react";
 import Navbar from "../../../components/user/navbar";
 import { getGunungDetail } from "../../../services/user/gunungService";
 import { getBasecampsByGunung } from "../../../services/user/basecampService";
@@ -15,9 +15,14 @@ const extractItem = (res) =>
 const extractList = (res) =>
   res?.data?.data?.data || res?.data?.data || res?.data || [];
 
-const resolveImage = (value) => {
-  if (!value) return "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b";
-  if (/^https?:\/\//i.test(value)) return value;
+const DEFAULT_MOUNTAIN_IMAGE =
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b";
+const DEFAULT_EQUIPMENT_IMAGE =
+  "https://images.unsplash.com/photo-1508873696983-2df5c92091c7?auto=format&fit=crop&w=800&q=80";
+
+const resolveImage = (value, fallback = DEFAULT_MOUNTAIN_IMAGE) => {
+  if (!value) return fallback;
+  if (/^https?:\/\//i.test(value) || value.startsWith("data:")) return value;
   try {
     const origin = new URL(process.env.REACT_APP_API_URL || "").origin;
     return `${origin}/storage/${String(value).replace(/^\/+/, "")}`;
@@ -410,50 +415,60 @@ export default function DetailGunung() {
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {recommendedEquipments.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className="home-reveal flex flex-col rounded-2xl border border-slate-200 bg-slate-50/40 p-4 transition-all duration-300 hover:border-slate-300 hover:bg-white hover:shadow-sm"
-                    style={{ "--reveal-delay": `${Math.min(index, 6) * 60}ms` }}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#244275] ring-1 ring-slate-200">
-                        <Package className="h-5 w-5" />
+                {recommendedEquipments.map((item, index) => {
+                  const gambar = resolveImage(
+                    item.foto || item.gambar || item.image || item.foto_utama || item.gambar_url,
+                    DEFAULT_EQUIPMENT_IMAGE
+                  );
+                  return (
+                    <div
+                      key={item.id}
+                      className="home-reveal flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/40 transition-all duration-300 hover:border-slate-300 hover:bg-white hover:shadow-sm"
+                      style={{ "--reveal-delay": `${Math.min(index, 6) * 60}ms` }}
+                    >
+                      <div className="h-36 overflow-hidden bg-slate-100">
+                        <img
+                          src={gambar}
+                          alt={item.nama_alat || "Peralatan"}
+                          className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                          loading="lazy"
+                        />
                       </div>
-                      <div className="min-w-0">
+
+                      <div className="flex flex-1 flex-col p-4">
                         <p className="truncate text-sm font-bold text-[#1a325a]">{item.nama_alat}</p>
                         <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
                           {item.kategori || "Peralatan"}
                         </p>
+
+                        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">{item.reason}</p>
+
+                        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+                          <span className="text-sm font-bold text-[#244275]">
+                            Rp {Number(item.harga_sewa || 0).toLocaleString("id-ID")}
+                          </span>
+                          {item.basecamp?.id ? (
+                            <Link
+                              to={`/gunung/${id}/basecamp/${item.basecamp.id}`}
+                              onClick={() =>
+                                logRecommendationEvent({
+                                  event_type: "click",
+                                  target_type: "equipment",
+                                  target_id: item.id,
+                                  metadata: { source_page: "detail-gunung", gunung_id: id },
+                                }).catch(() => {})
+                              }
+                              className="inline-flex items-center gap-1 text-xs font-bold text-[#244275] hover:underline"
+                            >
+                              Lihat
+                              <ArrowRight size={12} />
+                            </Link>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
-
-                    <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-slate-600">{item.reason}</p>
-
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-                      <span className="text-sm font-bold text-[#244275]">
-                        Rp {Number(item.harga_sewa || 0).toLocaleString("id-ID")}
-                      </span>
-                      {item.basecamp?.id ? (
-                        <Link
-                          to={`/gunung/${id}/basecamp/${item.basecamp.id}`}
-                          onClick={() =>
-                            logRecommendationEvent({
-                              event_type: "click",
-                              target_type: "equipment",
-                              target_id: item.id,
-                              metadata: { source_page: "detail-gunung", gunung_id: id },
-                            }).catch(() => {})
-                          }
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#244275] hover:underline"
-                        >
-                          Lihat
-                          <ArrowRight size={12} />
-                        </Link>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
