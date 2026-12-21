@@ -557,7 +557,7 @@ export default function Home() {
       </section>
 
       <div className="bg-[#f6f8fb] px-6 py-14 sm:py-16">
-        <div className="mx-auto max-w-6xl space-y-16 sm:space-y-20">
+        <div className="mx-auto max-w-6xl">
           {/* PROMO */}
           <section className="home-reveal">
             <div className="mb-7 flex items-end justify-between gap-4">
@@ -752,20 +752,24 @@ export default function Home() {
               </div>
             )}
           </section>
+        </div>
+      </div>
 
+      <div className="bg-[#244275] px-6 py-14 text-white sm:py-16">
+        <div className="mx-auto max-w-6xl">
           {/* GUNUNG POPULER */}
           <section className="home-reveal">
             <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="max-w-xl">
-                <p className="mb-2 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#244275]/70">
-                  <span className="h-px w-8 bg-[#244275]/30" />
+                <p className="mb-2 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#dbe8ff]/80">
+                  <span className="h-px w-8 bg-[#f3e03b]/70" />
                   Destinasi
                 </p>
-                <h2 className="text-3xl font-black tracking-tight text-[#1a325a] sm:text-4xl">
+                <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
                   Gunung yang layak
-                  <span className="block text-[#244275]">masuk rencanamu.</span>
+                  <span className="block text-[#f3e03b]">masuk rencanamu.</span>
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
+                <p className="mt-3 text-sm leading-relaxed text-slate-200/90 sm:text-[15px]">
                   Dari jalur ramah pemula sampai puncak yang menantang. Pilih
                   tujuan, cek detailnya, lalu berangkat dengan lebih siap.
                 </p>
@@ -778,7 +782,7 @@ export default function Home() {
                     onClick={prevGunung}
                     disabled={!canPrevGunung}
                     aria-label="Gunung sebelumnya"
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-[#244275] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#244275] hover:bg-[#244275] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-[#244275]"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white hover:text-[#244275] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:bg-white/10 disabled:hover:text-white"
                   >
                     <ChevronLeft size={18} />
                   </button>
@@ -787,7 +791,7 @@ export default function Home() {
                     onClick={nextGunung}
                     disabled={!canNextGunung}
                     aria-label="Gunung selanjutnya"
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-[#244275] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#244275] hover:bg-[#244275] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-[#244275]"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white hover:text-[#244275] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:bg-white/10 disabled:hover:text-white"
                   >
                     <ChevronRight size={18} />
                   </button>
@@ -796,7 +800,7 @@ export default function Home() {
             </div>
 
             {loading ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-slate-500 shadow-sm">
+              <div className="rounded-2xl border border-white/10 bg-white/10 p-10 text-slate-200 shadow-sm backdrop-blur-sm">
                 Memuat data gunung...
               </div>
             ) : gunungPopuler.length > 0 ? (
@@ -882,21 +886,21 @@ export default function Home() {
                 </div>
 
                 <div className="mx-auto mt-6 flex max-w-3xl items-center gap-4 px-1">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
                     <div
-                      className="h-full rounded-full bg-[#244275] transition-[width] duration-500 ease-out"
+                      className="h-full rounded-full bg-[#f3e03b] transition-[width] duration-500 ease-out"
                       style={{ width: `${gunungProgress}%` }}
                     />
                   </div>
-                  <span className="shrink-0 text-[11px] font-bold tabular-nums tracking-[0.18em] text-slate-500">
+                  <span className="shrink-0 text-[11px] font-bold tabular-nums tracking-[0.18em] text-slate-200/80">
                     {String(gunungIndex + 1).padStart(2, "0")}
-                    <span className="mx-1 text-slate-300">/</span>
+                    <span className="mx-1 text-white/30">/</span>
                     {String(gunungPopuler.length).padStart(2, "0")}
                   </span>
                 </div>
               </>
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-slate-500 shadow-sm">
+              <div className="rounded-2xl border border-white/10 bg-white/10 p-10 text-slate-200 shadow-sm backdrop-blur-sm">
                 Belum ada data gunung yang tersedia.
               </div>
             )}
@@ -904,7 +908,7 @@ export default function Home() {
             <div className="mt-8">
               <Link
                 to="/gunung"
-                className="group inline-flex items-center gap-2 text-sm font-bold text-[#244275] transition-colors hover:text-[#1a325a]"
+                className="group inline-flex items-center gap-2 text-sm font-bold text-[#f3e03b] transition-colors hover:text-white"
               >
                 Lihat semua gunung
                 <ArrowRight
@@ -914,7 +918,11 @@ export default function Home() {
               </Link>
             </div>
           </section>
+        </div>
+      </div>
 
+      <div className="bg-[#f6f8fb] px-6 py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl">
           {/* PERLENGKAPAN PREVIEW */}
           <section className="home-reveal">
             <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -1022,7 +1030,11 @@ export default function Home() {
               </div>
             )}
           </section>
+        </div>
+      </div>
 
+      <div className="bg-[#244275] px-6 py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl">
           {/* DOWNLOAD APLIKASI */}
           <section className="home-reveal">
             <div className="relative overflow-hidden rounded-[1.5rem] bg-[#162f57] text-white shadow-[0_24px_60px_-30px_rgba(15,23,42,0.6)]">
@@ -1167,7 +1179,11 @@ export default function Home() {
               </div>
             </div>
           </section>
+        </div>
+      </div>
 
+      <div className="bg-[#f6f8fb] px-6 py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl">
           {/* CARA PEMESANAN */}
           <section id="cara-pemesanan" className="home-reveal scroll-mt-28">
             <div className="mx-auto max-w-3xl text-center">
